@@ -1,0 +1,21 @@
+# Blacklake Configuration Template
+
+s3:
+  endpoint: "https://s3.amazonaws.com"
+  bucket: "my-blacklake-bucket"
+  region: "us-east-1"
+  access_key: "YOUR_ACCESS_KEY"
+  secret_key: "YOUR_SECRET_KEY"
+
+# Optional: Solr configuration for search
+solr:
+  url: "http://localhost:8983/solr"
+  collection: "blacklake"
+
+# Optional: PostgreSQL configuration for server mode
+postgres:
+  host: "localhost"
+  port: 5432
+  database: "blacklake"
+  username: "blacklake"
+  password: "YOUR_PASSWORD"

@@ -1,0 +1,18 @@
+You are helping generate a commit message for changes in a blacklake repository.
+
+The following files have been modified:
+{modified_files}
+
+The following files have been added:
+{added_files}
+
+The following files have been deleted:
+{deleted_files}
+
+Please generate a concise, descriptive commit message following these guidelines:
+1. Start with a short summary (50 chars or less)
+2. If needed, add a blank line and detailed description
+3. Use imperative mood ("Add feature" not "Added feature")
+4. Focus on what and why, not how
+
+Commit message:

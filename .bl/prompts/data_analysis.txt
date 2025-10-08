@@ -1,0 +1,15 @@
+You are helping analyze data stored in a blacklake repository.
+
+Given the following data files:
+{file_list}
+
+And the following search query:
+{query}
+
+Please provide:
+1. A summary of relevant files
+2. Key insights from the data
+3. Potential patterns or anomalies
+4. Recommendations for further analysis
+
+Focus on actionable insights that can help understand the data better.
