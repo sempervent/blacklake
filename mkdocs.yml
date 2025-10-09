@@ -1,0 +1,81 @@
+site_name: Blacklake
+site_description: A git-like data storage and retrieval system for vendor-agnostic S3/object stores
+site_author: Joshua Grant
+site_url: https://sempervent.github.io/blacklake
+
+repo_name: sempervent/blacklake
+repo_url: https://github.com/sempervent/blacklake
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.tabs.link
+    - content.code.annotation
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
+  - CLI Reference:
+    - Overview: cli/overview.md
+    - Commands: cli/commands.md
+  - Server:
+    - Overview: server/overview.md
+    - API Reference: server/api.md
+    - Database: server/database.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Storage: architecture/storage.md
+    - Search: architecture/search.md
+  - API Reference: reference/
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - admonition
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - md_in_html
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/sempervent/blacklake

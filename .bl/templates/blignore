@@ -1,0 +1,32 @@
+# Blacklake Ignore Template
+# Similar to .gitignore, but for blacklake
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.pyc
+__pycache__/
+*.so
+*.dylib
+
+# Dependencies
+node_modules/
+venv/
+.venv/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+
+# Large binary files (optional)
+*.mp4
+*.mkv
+*.iso

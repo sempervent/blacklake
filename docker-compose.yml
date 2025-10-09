@@ -1,0 +1,105 @@
+services:
+  # PostgreSQL database for metadata
+  postgres:
+    image: postgres:16-alpine
+    container_name: blacklake-postgres
+    environment:
+      POSTGRES_DB: blacklake
+      POSTGRES_USER: blacklake
+      POSTGRES_PASSWORD: blacklake
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blacklake"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Apache Solr for search
+  solr:
+    image: solr:9.5
+    container_name: blacklake-solr
+    ports:
+      - "8983:8983"
+    volumes:
+      - solr_data:/var/solr
+    command:
+      - solr-precreate
+      - blacklake
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8983/solr/blacklake/admin/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO for S3-compatible object storage (development)
+  minio:
+    image: minio/minio:latest
+    container_name: blacklake-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO client to create bucket
+  minio-client:
+    image: minio/mc:latest
+    container_name: blacklake-minio-client
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      mc mb myminio/blacklake --ignore-existing;
+      mc anonymous set download myminio/blacklake;
+      exit 0;
+      "
+
+  # Blacklake API server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: blacklake-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      solr:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      BLACKLAKE_S3_ENDPOINT: http://minio:9000
+      BLACKLAKE_S3_BUCKET: blacklake
+      BLACKLAKE_S3_ACCESS_KEY: minioadmin
+      BLACKLAKE_S3_SECRET_KEY: minioadmin
+      BLACKLAKE_SOLR_URL: http://solr:8983/solr
+      BLACKLAKE_POSTGRES_HOST: postgres
+      BLACKLAKE_POSTGRES_PORT: 5432
+      BLACKLAKE_POSTGRES_DATABASE: blacklake
+      BLACKLAKE_POSTGRES_USERNAME: blacklake
+      BLACKLAKE_POSTGRES_PASSWORD: blacklake
+    volumes:
+      - ./src:/app/src
+      - ./.bl:/app/.bl
+    command: uvicorn blacklake.server.app:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:
+  solr_data:
+  minio_data:
