@@ -28,23 +28,28 @@ server = [
     "psycopg2-binary>=2.9.9",
     "pysolr>=3.9.0",
 ]
-dev = [
-    "pytest>=7.4.4",
-    "pytest-cov>=4.1.0",
-    "pytest-asyncio>=0.23.3",
-    "mypy>=1.8.0",
-    "ruff>=0.1.14",
-    "pre-commit>=3.7.0",
-    "commitizen>=3.27.0",
-    "codespell>=2.4.0",
-    "types-pyyaml>=6.0.12.12",
-    "types-boto3>=1.0.2",
-]
-docs = [
-    "mkdocs>=1.5.3",
-    "mkdocs-material>=9.5.3",
-    "mkdocstrings[python]>=0.24.0",
-]
+        dev = [
+            "pytest>=7.4.4",
+            "pytest-cov>=4.1.0",
+            "pytest-asyncio>=0.23.3",
+            "mypy>=1.8.0",
+            "ruff>=0.1.14",
+            "pre-commit>=3.7.0",
+            "commitizen>=3.27.0",
+            "codespell>=2.4.0",
+            "types-pyyaml>=6.0.12.12",
+            "types-boto3>=1.0.2",
+        ]
+        docs = [
+            "mkdocs-material>=9.5.3",
+            "mkdocstrings[python]>=0.24.0",
+            "mkdocs-click>=0.3.0",
+            "mkdocs-gen-files>=0.5.0",
+            "mkdocs-git-revision-date-localized-plugin>=1.2.0",
+            "mkdocs-minify-plugin>=0.8.0",
+            "mkdocs-redirects>=1.2.2",
+            "markdown-include>=0.8.1",
+        ]
 
 [project.scripts]
 blacklake = "blacklake.cli:cli"
