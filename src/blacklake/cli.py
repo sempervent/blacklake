@@ -9,9 +9,10 @@ from rich.console import Console
 from blacklake import __version__
 from blacklake.config import BlacklakeConfig, S3Config
 from blacklake.metadata import (
-    MetadataManager, AutoMetadataProcessor, run_wizard, 
+    AutoMetadataProcessor, run_wizard, 
     registry, TemplateManager, PolicyManager
 )
+from blacklake.metadata_legacy import MetadataManager
 from blacklake.objects import Author, BlobObject
 from blacklake.repository import Repository, find_repository, init_repository
 
@@ -872,6 +873,160 @@ def extractors(ctx: click.Context) -> None:
     for extractor in extractors:
         console.print(f"  [cyan]{extractor['name']}[/cyan] v{extractor['version']}")
         console.print(f"    Handles: {', '.join(extractor['handles'])}")
+
+
+@cli.group()
+def daemon():
+    """Daemon commands for automatic metadata processing."""
+    pass
+
+
+@daemon.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--config", help="Configuration file path")
+@click.option("--recursive/--no-recursive", default=True, help="Watch recursively")
+@click.option("--pattern", default="*", help="File pattern to watch")
+@click.option("--policy", help="Default policy to apply")
+@click.option("--llm", is_flag=True, help="Enable LLM enrichment")
+@click.option("--solr-url", help="Solr URL for indexing")
+@click.option("--log-file", help="Log file path")
+@click.pass_context
+def start(ctx: click.Context, path: Path, config: str, recursive: bool, pattern: str, 
+          policy: str, llm: bool, solr_url: str, log_file: str) -> None:
+    """Start metadata daemon."""
+    console = ctx.obj["console"]
+
+    try:
+        from blacklake.metadata.daemon import MetadataDaemon
+        
+        # Load configuration
+        daemon_config = {
+            "recursive": recursive,
+            "pattern": pattern,
+            "policy": policy,
+            "llm_enrich": llm,
+            "solr_url": solr_url,
+            "log_file": log_file,
+        }
+        
+        if config:
+            import json
+            with open(config, 'r') as f:
+                file_config = json.load(f)
+                daemon_config.update(file_config)
+        
+        # Start daemon
+        daemon = MetadataDaemon(path, daemon_config)
+        console.print(f"[green]Starting metadata daemon for {path}[/green]")
+        daemon.start()
+        
+    except Exception as e:
+        console.print(f"[red]Error starting daemon: {e}[/red]")
+
+
+@daemon.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--config", help="Configuration file path")
+@click.option("--pattern", default="*", help="File pattern to process")
+@click.option("--policy", help="Default policy to apply")
+@click.option("--llm", is_flag=True, help="Enable LLM enrichment")
+@click.pass_context
+def run_once(ctx: click.Context, path: Path, config: str, pattern: str, 
+             policy: str, llm: bool) -> None:
+    """Run metadata processing once."""
+    console = ctx.obj["console"]
+
+    try:
+        from blacklake.metadata.daemon import MetadataDaemon
+        
+        # Load configuration
+        daemon_config = {
+            "pattern": pattern,
+            "policy": policy,
+            "llm_enrich": llm,
+        }
+        
+        if config:
+            import json
+            with open(config, 'r') as f:
+                file_config = json.load(f)
+                daemon_config.update(file_config)
+        
+        # Run once
+        daemon = MetadataDaemon(path, daemon_config)
+        console.print(f"[green]Processing files in {path}[/green]")
+        results = daemon.run_once()
+        
+        console.print(f"[green]✓ Processed {results['summary']['successful']} files successfully[/green]")
+        if results['summary']['failed'] > 0:
+            console.print(f"[yellow]⚠ Failed to process {results['summary']['failed']} files[/yellow]")
+        
+    except Exception as e:
+        console.print(f"[red]Error processing files: {e}[/red]")
+
+
+@daemon.command()
+@click.option("--service-name", default="blacklake-metadata", help="Service name")
+@click.option("--user", default="blacklake", help="User to run service as")
+@click.option("--watch-path", default="/data", help="Path to watch")
+@click.option("--config-file", default="/etc/blacklake/daemon.conf", help="Config file path")
+@click.pass_context
+def install_systemd(ctx: click.Context, service_name: str, user: str, 
+                   watch_path: str, config_file: str) -> None:
+    """Install systemd service for Linux."""
+    console = ctx.obj["console"]
+
+    try:
+        from blacklake.metadata.daemon import install_systemd_service
+        
+        install_systemd_service(service_name, user, watch_path, config_file)
+        console.print(f"[green]✓ Systemd service {service_name} installed[/green]")
+        
+    except Exception as e:
+        console.print(f"[red]Error installing systemd service: {e}[/red]")
+
+
+@daemon.command()
+@click.option("--service-name", default="com.blacklake.metadata", help="Service name")
+@click.option("--user", default="blacklake", help="User to run service as")
+@click.option("--watch-path", default="/data", help="Path to watch")
+@click.option("--config-file", default="/usr/local/etc/blacklake/daemon.conf", help="Config file path")
+@click.pass_context
+def install_launchd(ctx: click.Context, service_name: str, user: str, 
+                   watch_path: str, config_file: str) -> None:
+    """Install launchd service for macOS."""
+    console = ctx.obj["console"]
+
+    try:
+        from blacklake.metadata.daemon import install_launchd_service
+        
+        install_launchd_service(service_name, user, watch_path, config_file)
+        console.print(f"[green]✓ Launchd service {service_name} installed[/green]")
+        
+    except Exception as e:
+        console.print(f"[red]Error installing launchd service: {e}[/red]")
+
+
+@cli.group()
+def watch():
+    """Watch mode commands for automatic metadata processing."""
+    pass
+
+
+@watch.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--recursive/--no-recursive", default=True, help="Watch recursively")
+@click.option("--pattern", default="*", help="File pattern to watch")
+@click.option("--policy", help="Default policy to apply")
+@click.option("--llm", is_flag=True, help="Enable LLM enrichment")
+@click.option("--solr-url", help="Solr URL for indexing")
+@click.pass_context
+def start(ctx: click.Context, path: Path, recursive: bool, pattern: str, 
+          policy: str, llm: bool, solr_url: str) -> None:
+    """Start watch mode (alias for daemon start)."""
+    # Delegate to daemon start
+    ctx.invoke(daemon.start, path=path, recursive=recursive, pattern=pattern, 
+               policy=policy, llm=llm, solr_url=solr_url)
 
 
 if __name__ == "__main__":
