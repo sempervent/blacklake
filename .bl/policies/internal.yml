@@ -1,0 +1,32 @@
+name: "internal"
+description: "Policy for internal organizational data"
+
+requirements:
+  dcterms:title:
+    type: string
+    required: true
+  dcterms:creator:
+    type: string
+    required: true
+  dcterms:created:
+    type: string
+    required: true
+  bl:dataClassification:
+    type: string
+    required: true
+
+defaults:
+  dcterms:accessRights: "restricted"
+  bl:dataClassification: "internal"
+  bl:retentionPolicy: "7-years"
+  dcterms:rights: "Internal use only"
+
+rules:
+  - type: "add_keywords"
+    keywords: ["internal", "organizational"]
+  - type: "forbid_publish_if"
+    condition:
+      type: "field_equals"
+      field: "bl:dataClassification"
+      value: "confidential"
+    message: "Confidential data cannot be published"

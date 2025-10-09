@@ -8,7 +8,10 @@ from rich.console import Console
 
 from blacklake import __version__
 from blacklake.config import BlacklakeConfig, S3Config
-from blacklake.metadata import MetadataManager
+from blacklake.metadata import (
+    MetadataManager, AutoMetadataProcessor, run_wizard, 
+    registry, TemplateManager, PolicyManager
+)
 from blacklake.objects import Author, BlobObject
 from blacklake.repository import Repository, find_repository, init_repository
 
@@ -635,6 +638,240 @@ def agent(ctx: click.Context, type: str, name: str, email: str, homepage: str) -
         console.print(f"[green]✓ Added {agent_type}: {name}[/green]")
     else:
         console.print("[red]Error: Failed to add agent[/red]")
+
+
+@meta.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--extractors", help="Comma-separated list of extractors to use")
+@click.option("--policy", help="Policy to apply (open-data, internal, research)")
+@click.option("--llm", is_flag=True, help="Use LLM enrichment")
+@click.option("--dry-run", is_flag=True, help="Show what would be done without saving")
+@click.pass_context
+def add_auto(ctx: click.Context, path: Path, extractors: str, policy: str, llm: bool, dry_run: bool) -> None:
+    """Automatically add metadata to a file."""
+    console = ctx.obj["console"]
+
+    repo = get_repository()
+    if not repo:
+        console.print("[red]Error: Not a blacklake repository[/red]")
+        return
+
+    # Parse extractors
+    extractor_list = extractors.split(",") if extractors else None
+    
+    # Process file
+    processor = AutoMetadataProcessor(repo.repo_path)
+    result = processor.process_file(
+        path, 
+        extractors=extractor_list,
+        policy=policy,
+        llm_enrich=llm,
+        dry_run=dry_run
+    )
+    
+    if dry_run:
+        console.print("[yellow]Dry run - no files modified[/yellow]")
+        console.print(f"Confidence: {result['confidence']:.2f}")
+        console.print("Metadata that would be created:")
+        console.print(json.dumps(result['metadata'], indent=2))
+    else:
+        console.print(f"[green]✓ Metadata added to {path.name}[/green]")
+        console.print(f"Confidence: {result['confidence']:.2f}")
+        console.print(f"Sidecar: {result['sidecar_path']}")
+
+
+@meta.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.pass_context
+def wizard(ctx: click.Context, path: Path) -> None:
+    """Open interactive metadata wizard for a file."""
+    console = ctx.obj["console"]
+
+    repo = get_repository()
+    if not repo:
+        console.print("[red]Error: Not a blacklake repository[/red]")
+        return
+
+    # Load existing metadata if available
+    sidecar_path = path.with_suffix(path.suffix + ".jsonld")
+    metadata = None
+    if sidecar_path.exists():
+        try:
+            with open(sidecar_path, 'r') as f:
+                metadata = json.load(f)
+        except Exception:
+            pass
+
+    # Run wizard
+    try:
+        run_wizard(path, metadata)
+        console.print(f"[green]✓ Wizard completed for {path.name}[/green]")
+    except Exception as e:
+        console.print(f"[red]Error running wizard: {e}[/red]")
+
+
+@meta.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--model", default="ollama:llama3", help="LLM model to use")
+@click.option("--accept", is_flag=True, help="Accept all suggestions without prompting")
+@click.pass_context
+def enrich(ctx: click.Context, path: Path, model: str, accept: bool) -> None:
+    """Enrich metadata using LLM."""
+    console = ctx.obj["console"]
+
+    repo = get_repository()
+    if not repo:
+        console.print("[red]Error: Not a blacklake repository[/red]")
+        return
+
+    # Load existing metadata
+    sidecar_path = path.with_suffix(path.suffix + ".jsonld")
+    metadata = {}
+    if sidecar_path.exists():
+        try:
+            with open(sidecar_path, 'r') as f:
+                metadata = json.load(f)
+        except Exception:
+            pass
+
+    # Enrich with LLM
+    from blacklake.metadata.templates import LLMEnricher
+    enricher = LLMEnricher(model=model)
+    
+    try:
+        content_sample = enricher.extract_content_sample(path)
+        enrichment = enricher.enrich_metadata(path, metadata, content_sample)
+        
+        if accept:
+            # Merge enrichment
+            metadata.update(enrichment)
+            
+            # Save back to sidecar
+            with open(sidecar_path, 'w') as f:
+                json.dump(metadata, f, indent=2)
+            
+            console.print(f"[green]✓ Metadata enriched for {path.name}[/green]")
+        else:
+            console.print("LLM suggestions:")
+            console.print(json.dumps(enrichment, indent=2))
+            console.print("\nUse --accept to apply these suggestions")
+            
+    except Exception as e:
+        console.print(f"[red]Error enriching metadata: {e}[/red]")
+
+
+@meta.command()
+@click.option("--all", is_flag=True, help="Validate all metadata files")
+@click.option("--policy", help="Policy to validate against")
+@click.argument("path", type=click.Path(exists=True, path_type=Path), required=False)
+@click.pass_context
+def validate(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
+    """Validate metadata files."""
+    console = ctx.obj["console"]
+
+    repo = get_repository()
+    if not repo:
+        console.print("[red]Error: Not a blacklake repository[/red]")
+        return
+
+    processor = AutoMetadataProcessor(repo.repo_path)
+    
+    if all:
+        # Validate all metadata files
+        errors_found = 0
+        for sidecar in repo.repo_path.rglob("*.jsonld"):
+            if sidecar.name.startswith("."):
+                continue
+                
+            file_path = sidecar.with_suffix("")
+            if file_path.exists():
+                errors = processor.validate_metadata(file_path, policy)
+                if errors:
+                    console.print(f"[red]❌ {file_path.name}[/red]")
+                    for error in errors:
+                        console.print(f"  {error}")
+                    errors_found += 1
+                else:
+                    console.print(f"[green]✓ {file_path.name}[/green]")
+        
+        if errors_found == 0:
+            console.print("[green]✓ All metadata files are valid[/green]")
+        else:
+            console.print(f"[yellow]{errors_found} files have validation errors[/yellow]")
+    
+    elif path:
+        # Validate specific file
+        errors = processor.validate_metadata(path, policy)
+        if errors:
+            console.print(f"[red]❌ Validation failed for {path.name}[/red]")
+            for error in errors:
+                console.print(f"  {error}")
+        else:
+            console.print(f"[green]✓ {path.name} is valid[/green]")
+    
+    else:
+        console.print("[red]Error: Specify --all or a specific path[/red]")
+
+
+@meta.command()
+@click.argument("policy", type=click.Choice(["open-data", "internal", "research"]))
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.pass_context
+def policy_apply(ctx: click.Context, policy: str, path: Path) -> None:
+    """Apply a policy to metadata."""
+    console = ctx.obj["console"]
+
+    repo = get_repository()
+    if not repo:
+        console.print("[red]Error: Not a blacklake repository[/red]")
+        return
+
+    # Load existing metadata
+    sidecar_path = path.with_suffix(path.suffix + ".jsonld")
+    metadata = {}
+    if sidecar_path.exists():
+        try:
+            with open(sidecar_path, 'r') as f:
+                metadata = json.load(f)
+        except Exception:
+            pass
+
+    # Apply policy
+    policy_manager = PolicyManager(repo.repo_path)
+    try:
+        applied_metadata = policy_manager.apply_policy(policy, metadata)
+        
+        # Save updated metadata
+        with open(sidecar_path, 'w') as f:
+            json.dump(applied_metadata, f, indent=2)
+        
+        console.print(f"[green]✓ Applied {policy} policy to {path.name}[/green]")
+        
+        # Show validation results
+        errors = policy_manager.validate_policy(policy, applied_metadata)
+        if errors:
+            console.print("[yellow]Policy validation warnings:[/yellow]")
+            for error in errors:
+                console.print(f"  {error}")
+        else:
+            console.print("[green]✓ Policy validation passed[/green]")
+            
+    except Exception as e:
+        console.print(f"[red]Error applying policy: {e}[/red]")
+
+
+@meta.command()
+@click.pass_context
+def extractors(ctx: click.Context) -> None:
+    """List available metadata extractors."""
+    console = ctx.obj["console"]
+
+    extractors = registry.get_available_extractors()
+    
+    console.print("[bold]Available Extractors:[/bold]")
+    for extractor in extractors:
+        console.print(f"  [cyan]{extractor['name']}[/cyan] v{extractor['version']}")
+        console.print(f"    Handles: {', '.join(extractor['handles'])}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,35 @@
+name: "open-data"
+description: "Policy for open data publication with public licensing"
+
+requirements:
+  dcterms:title:
+    type: string
+    required: true
+  dcterms:description:
+    type: string
+    required: true
+  dcterms:creator:
+    type: string
+    required: true
+  dcterms:license:
+    type: string
+    required: true
+  dcterms:created:
+    type: string
+    required: true
+
+defaults:
+  dcterms:license: "https://creativecommons.org/licenses/by/4.0/"
+  dcterms:accessRights: "public"
+  bl:dataClassification: "public"
+  dcterms:rights: "This work is licensed under a Creative Commons Attribution 4.0 International License"
+
+rules:
+  - type: "add_keywords"
+    keywords: ["open-data", "public", "cc-by-4.0"]
+  - type: "forbid_publish_if"
+    condition:
+      type: "field_contains"
+      field: "dcterms:subject"
+      value: "confidential"
+    message: "Open data cannot contain confidential information"

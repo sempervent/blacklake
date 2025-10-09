@@ -1,0 +1,8 @@
+{
+  "@context": "../contexts/blacklake.context.jsonld",
+  "type": ["Object", "dcterms:Dataset"],
+  "dcterms:created": "2025-01-01T00:00:00Z",
+  "dcterms:modified": "2025-01-01T00:00:00Z",
+  "bl:confidence": 0.0,
+  "bl:fileType": "unknown"
+}
