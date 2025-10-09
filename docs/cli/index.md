@@ -374,6 +374,6 @@ blacklake push origin main
 
 ## Next Steps
 
-- **[Server API](server/api.md)** - REST API documentation
-- **[Metadata Model](metadata/model.md)** - Understanding semantic metadata
-- **[Architecture](architecture/overview.md)** - How Blacklake works
+- **[Server API](/server/api.md)** - REST API documentation
+- **[Metadata Model](/metadata/model.md)** - Understanding semantic metadata
+- **[Architecture](/architecture/overview.md)** - How Blacklake works
