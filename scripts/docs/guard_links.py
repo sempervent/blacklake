@@ -26,17 +26,25 @@ def extract_links(content: str) -> list[str]:
     return internal_links
 
 
-def resolve_link(link: str, base_path: Path) -> Path:
+def resolve_link(link: str, base_path: Path, docs_root: Path) -> Path:
     """Resolve relative link to absolute path."""
     if link.startswith("#"):
         # Anchor link, return base path
         return base_path
     elif link.startswith("/"):
         # Absolute link from docs root
-        return base_path.parent / link[1:]
-    else:
-        # Relative link
+        return docs_root / link[1:]
+    elif link.startswith("../"):
+        # Relative link going up directories
         return base_path.parent / link
+    else:
+        # Relative link - try both current directory and docs root
+        # First try relative to current file's directory
+        relative_path = base_path.parent / link
+        if relative_path.exists():
+            return relative_path
+        # If not found, try relative to docs root
+        return docs_root / link
 
 
 def check_links(docs_dir: Path) -> list[str]:
@@ -51,7 +59,7 @@ def check_links(docs_dir: Path) -> list[str]:
 
             links = extract_links(content)
             for link in links:
-                resolved_path = resolve_link(link, file_path)
+                resolved_path = resolve_link(link, file_path, docs_dir)
 
                 if link.startswith("#"):
                     # Check if anchor exists in file
