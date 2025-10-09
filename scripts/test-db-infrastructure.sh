@@ -30,11 +30,11 @@ fi
 
 # Start database infrastructure
 echo "Starting database infrastructure..."
-docker compose -f infra/docker-compose.db.yml up -d
+make up-core
 
 # Wait for services to be ready
 echo "Waiting for services to start..."
-timeout 300 bash -c 'until docker compose -f infra/docker-compose.db.yml ps | grep -q "healthy"; do sleep 5; done'
+timeout 300 bash -c 'until make ps | grep -q "healthy"; do sleep 5; done'
 
 # Test etcd
 echo "Testing etcd..."
@@ -168,4 +168,4 @@ echo "- PostgreSQL metrics: http://localhost:9187"
 echo "- PgBouncer metrics: http://localhost:9128"
 echo ""
 echo "To stop services:"
-echo "docker compose -f infra/docker-compose.db.yml down -v"
+echo "make down"

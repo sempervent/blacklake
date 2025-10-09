@@ -1,105 +1,292 @@
+name: blacklake
+
+x-common-env: &common_env
+  TZ: UTC
+
+x-health-timeouts: &health
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
+networks:
+  blacklake:
+    name: blacklake
+  monitoring:
+    name: blacklake-monitoring
+
+volumes:
+  pg0-data:
+  pg1-data:
+  pgbackrest:
+  minio-data:
+  solr-data:
+  prometheus-data:
+  grafana-data:
+
 services:
-  # PostgreSQL database for metadata
-  postgres:
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.9
+    profiles: ["db"]
+    command: >
+      /usr/local/bin/etcd
+      --advertise-client-urls http://0.0.0.0:2379
+      --listen-client-urls http://0.0.0.0:2379
+      --data-dir /etcd-data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2379/health"]
+      <<: *health
+    networks: [blacklake]
+
+  patroni-pg0:
     image: postgres:16-alpine
-    container_name: blacklake-postgres
+    profiles: ["db"]
     environment:
-      POSTGRES_DB: blacklake
-      POSTGRES_USER: blacklake
-      POSTGRES_PASSWORD: blacklake
-    ports:
-      - "5432:5432"
+      <<: *common_env
+      PATRONI_KUBERNETES_LABELS: ""
+      POSTGRES_SUPERUSER_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_REPL_PASSWORD: ${POSTGRES_REPL_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_PGBOUNCER_PASSWORD: ${POSTGRES_PGBOUNCER_PASSWORD}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pg0-data:/var/lib/postgresql/data
+      - ./infra/patroni/patroni-pg0.yml:/config/patroni.yml:ro
+      - ./infra/patroni/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: >
+      bash -c "
+      pip install patroni[etcd] psycopg2-binary &&
+      patroni /config/patroni.yml
+      "
+    depends_on:
+      etcd:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U blacklake"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8008/health"]
+      <<: *health
+    networks: [blacklake]
 
-  # Apache Solr for search
-  solr:
-    image: solr:9.5
-    container_name: blacklake-solr
-    ports:
-      - "8983:8983"
+  patroni-pg1:
+    image: postgres:16-alpine
+    profiles: ["db"]
+    environment:
+      <<: *common_env
+      PATRONI_KUBERNETES_LABELS: ""
+      POSTGRES_SUPERUSER_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_REPL_PASSWORD: ${POSTGRES_REPL_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      POSTGRES_PGBOUNCER_PASSWORD: ${POSTGRES_PGBOUNCER_PASSWORD}
     volumes:
-      - solr_data:/var/solr
-    command:
-      - solr-precreate
-      - blacklake
+      - pg1-data:/var/lib/postgresql/data
+      - ./infra/patroni/patroni-pg1.yml:/config/patroni.yml:ro
+    command: >
+      bash -c "
+      pip install patroni[etcd] psycopg2-binary &&
+      patroni /config/patroni.yml
+      "
+    depends_on:
+      etcd:
+        condition: service_healthy
+      patroni-pg0:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8983/solr/blacklake/admin/ping || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8008/health"]
+      <<: *health
+    networks: [blacklake]
 
-  # MinIO for S3-compatible object storage (development)
+  haproxy:
+    image: haproxy:2.9
+    profiles: ["db"]
+    ports: ["5432:5432"]
+    volumes:
+      - ./infra/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      patroni-pg0:
+        condition: service_healthy
+      patroni-pg1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "timeout 1 bash -c '</dev/tcp/127.0.0.1/5432' || exit 1"]
+      <<: *health
+    networks: [blacklake]
+
+  pgbouncer:
+    image: pgbouncer/pgbouncer:latest
+    profiles: ["db"]
+    ports: ["6432:6432"]
+    environment:
+      <<: *common_env
+      DATABASES_HOST: haproxy
+      DATABASES_PORT: 5432
+      DATABASES_DBNAME: blacklake
+      DATABASES_USER: ${APP_DB_USER}
+      DATABASES_PASSWORD: ${APP_DB_PASSWORD}
+      PGBOUNCER_AUTH_USER: pgbouncer_auth
+      PGBOUNCER_AUTH_PASSWORD: ${POSTGRES_PGBOUNCER_PASSWORD}
+    volumes:
+      - ./infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./infra/pgbouncer/auth_query.sql:/docker-entrypoint-initdb.d/auth_query.sql:ro
+    depends_on:
+      haproxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-lc", "PGPASSWORD=${APP_DB_PASSWORD} psql -h 127.0.0.1 -p 6432 -U ${APP_DB_USER} -d blacklake -tAc 'SELECT 1'"]
+      <<: *health
+    networks: [blacklake]
+
+  pgbackrest:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    environment:
+      <<: *common_env
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+    volumes:
+      - pgbackrest:/var/lib/pgbackrest
+      - pg0-data:/var/lib/postgresql/data:ro
+      - ./infra/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+    networks: [blacklake]
+
   minio:
     image: minio/minio:latest
-    container_name: blacklake-minio
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - minio_data:/data
+    profiles: ["storage"]
     command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    ports: ["9000:9000","9001:9001"]
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      <<: *health
+    networks: [blacklake]
 
-  # MinIO client to create bucket
-  minio-client:
+  create-buckets:
     image: minio/mc:latest
-    container_name: blacklake-minio-client
+    profiles: ["storage"]
     depends_on:
       minio:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      mc alias set myminio http://minio:9000 minioadmin minioadmin;
-      mc mb myminio/blacklake --ignore-existing;
-      mc anonymous set download myminio/blacklake;
-      exit 0;
-      "
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      mc mb -p local/${S3_BUCKET} || true &&
+      exit 0"
+    networks: [blacklake]
 
-  # Blacklake API server
+  solr:
+    image: solr:9.6
+    profiles: ["search"]
+    command: >
+      solr-precreate ${SOLR_CORE:-blacklake}
+    volumes:
+      - solr-data:/var/solr
+      - ./SOLR_SCHEMA.json:/var/solr/data/${SOLR_CORE:-blacklake}/conf/managed-schema.json:ro
+    ports: ["8983:8983"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8983/solr/admin/ping"]
+      <<: *health
+    networks: [blacklake]
+
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: blacklake-api
+    profiles: ["app"]
+    environment:
+      <<: *common_env
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER}:${APP_DB_PASSWORD}@pgbouncer:6432/blacklake?prepare_threshold=0
+      SOLR_URL: http://solr:8983/solr/${SOLR_CORE:-blacklake}
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports: ["8000:8000"]
     depends_on:
-      postgres:
+      pgbouncer:
         condition: service_healthy
       solr:
         condition: service_healthy
       minio:
         condition: service_healthy
-    ports:
-      - "8000:8000"
-    environment:
-      BLACKLAKE_S3_ENDPOINT: http://minio:9000
-      BLACKLAKE_S3_BUCKET: blacklake
-      BLACKLAKE_S3_ACCESS_KEY: minioadmin
-      BLACKLAKE_S3_SECRET_KEY: minioadmin
-      BLACKLAKE_SOLR_URL: http://solr:8983/solr
-      BLACKLAKE_POSTGRES_HOST: postgres
-      BLACKLAKE_POSTGRES_PORT: 5432
-      BLACKLAKE_POSTGRES_DATABASE: blacklake
-      BLACKLAKE_POSTGRES_USERNAME: blacklake
-      BLACKLAKE_POSTGRES_PASSWORD: blacklake
-    volumes:
-      - ./src:/app/src
-      - ./.bl:/app/.bl
-    command: uvicorn blacklake.server.app:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/db"]
+      <<: *health
+    networks: [blacklake]
 
-volumes:
-  postgres_data:
-  solr_data:
-  minio_data:
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["app"]
+    command: bash -lc "alembic upgrade head"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER}:${APP_DB_PASSWORD}@pgbouncer:6432/blacklake?prepare_threshold=0
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    networks: [blacklake]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    profiles: ["monitoring"]
+    volumes:
+      - prometheus-data:/prometheus
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+    networks: [blacklake, monitoring]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on:
+      prometheus:
+        condition: service_started
+    networks: [blacklake, monitoring]
+
+  postgres_exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    profiles: ["monitoring"]
+    environment:
+      DATA_SOURCE_URI: haproxy:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: ${APP_DB_USER}
+      DATA_SOURCE_PASS: ${APP_DB_PASSWORD}
+    networks: [blacklake]
+
+  pgbouncer_exporter:
+    image: spreaker/prometheus-pgbouncer-exporter:latest
+    profiles: ["monitoring"]
+    environment:
+      PGBOUNCER_HOST: pgbouncer
+      PGBOUNCER_PORT: 6432
+      PGBOUNCER_USER: pgbouncer_admin
+      PGBOUNCER_PASSWORD: ${POSTGRES_PGBOUNCER_PASSWORD}
+    networks: [blacklake]
+
+  backup-cron:
+    image: alpine:3.20
+    profiles: ["backup"]
+    volumes:
+      - ./infra/cron/backup.sh:/usr/local/bin/backup.sh:ro
+      - pgbackrest:/var/lib/pgbackrest
+    entrypoint: ["/bin/sh","-lc","crond -f -l 8"]
+    environment:
+      <<: *common_env
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    networks: [blacklake]
