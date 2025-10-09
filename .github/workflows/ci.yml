@@ -12,17 +12,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      
+
       - name: Install dependencies
         run: |
           pip install uv
           uv pip install --system ruff
-      
+
       - name: Run ruff
         run: ruff check src/
 
@@ -31,17 +31,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      
+
       - name: Install dependencies
         run: |
           pip install uv
           uv pip install --system -e ".[dev]"
-      
+
       - name: Run mypy
         run: mypy src/blacklake
 
@@ -51,7 +51,7 @@ jobs:
     strategy:
       matrix:
         python-version: ['3.12']
-    
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -66,7 +66,7 @@ jobs:
           --health-retries 5
         ports:
           - 5432:5432
-      
+
       solr:
         image: solr:9.5
         options: >-
@@ -76,23 +76,23 @@ jobs:
           --health-retries 5
         ports:
           - 8983:8983
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      
+
       - name: Install dependencies
         run: |
           pip install uv
           uv pip install --system -e ".[dev,server]"
-      
+
       - name: Run tests
         run: pytest --cov=blacklake --cov-report=xml --cov-report=term
-      
+
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
@@ -104,20 +104,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      
+
       - name: Install build tools
         run: |
           pip install uv
           uv pip install --system build
-      
+
       - name: Build package
         run: python -m build
-      
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:

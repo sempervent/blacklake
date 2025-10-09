@@ -1,0 +1,4 @@
+s3:
+  bucket: test-bucket
+  endpoint: https://s3.amazonaws.com
+  region: us-east-1

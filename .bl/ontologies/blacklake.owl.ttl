@@ -1,0 +1,49 @@
+@prefix bl:   <https://sempervent.github.io/blacklake/ns#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+bl:Object a owl:Class ;
+  rdfs:subClassOf dct:Dataset ;
+  rdfs:label "Blacklake Object" ;
+  rdfs:comment "A content-addressable object in the Blacklake system" .
+
+bl:Commit a owl:Class ;
+  rdfs:label "Blacklake Commit" ;
+  rdfs:comment "A commit in the Blacklake version control system" .
+
+bl:checksum a owl:DatatypeProperty ;
+  rdfs:domain bl:Object ;
+  rdfs:range rdfs:Literal ;
+  rdfs:label "Checksum" ;
+  rdfs:comment "The cryptographic hash of the object content" .
+
+bl:algo a owl:DatatypeProperty ;
+  rdfs:domain bl:Object ;
+  rdfs:range rdfs:Literal ;
+  rdfs:label "Algorithm" ;
+  rdfs:comment "The hash algorithm used to compute the checksum" .
+
+bl:author a owl:ObjectProperty ;
+  rdfs:domain bl:Object ;
+  rdfs:range foaf:Agent ;
+  rdfs:subPropertyOf dct:creator ;
+  rdfs:label "Author" ;
+  rdfs:comment "The author of the object" .
+
+bl:Repository a owl:Class ;
+  rdfs:label "Blacklake Repository" ;
+  rdfs:comment "A Blacklake repository containing objects and commits" .
+
+bl:hasObject a owl:ObjectProperty ;
+  rdfs:domain bl:Repository ;
+  rdfs:range bl:Object ;
+  rdfs:label "Has Object" ;
+  rdfs:comment "Relates a repository to its objects" .
+
+bl:hasCommit a owl:ObjectProperty ;
+  rdfs:domain bl:Repository ;
+  rdfs:range bl:Commit ;
+  rdfs:label "Has Commit" ;
+  rdfs:comment "Relates a repository to its commits" .

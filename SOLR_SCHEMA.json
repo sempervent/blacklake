@@ -1,0 +1,236 @@
+{
+  "name": "blacklake",
+  "version": 1,
+  "uniqueKey": "id",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": true,
+      "docValues": false
+    },
+    {
+      "name": "path",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": true,
+      "docValues": false
+    },
+    {
+      "name": "size",
+      "type": "pint",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": true
+    },
+    {
+      "name": "mime_type",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "checksum",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": true,
+      "docValues": false
+    },
+    {
+      "name": "tags",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "multiValued": true,
+      "docValues": false
+    },
+    {
+      "name": "commit_id",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "branch",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "metadata",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "multiValued": true,
+      "docValues": false
+    },
+    {
+      "name": "content",
+      "type": "text_general",
+      "indexed": true,
+      "stored": false,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "created_at",
+      "type": "pdate",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": true
+    },
+    {
+      "name": "updated_at",
+      "type": "pdate",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": true
+    },
+    {
+      "name": "repository_id",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "object_type",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "encoding",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "title_t",
+      "type": "text_general",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "description_t",
+      "type": "text_general",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "creator_s",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "rights_s",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "license_s",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "docValues": false
+    },
+    {
+      "name": "keyword_ss",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "multiValued": true,
+      "docValues": false
+    },
+    {
+      "name": "relation_ss",
+      "type": "string",
+      "indexed": true,
+      "stored": true,
+      "required": false,
+      "multiValued": true,
+      "docValues": false
+    }
+  ],
+  "fieldTypes": [
+    {
+      "name": "text_general",
+      "class": "solr.TextField",
+      "positionIncrementGap": "100",
+      "indexAnalyzer": {
+        "tokenizer": {
+          "class": "solr.StandardTokenizerFactory"
+        },
+        "filters": [
+          {
+            "class": "solr.StopFilterFactory",
+            "words": "stopwords.txt",
+            "ignoreCase": "true"
+          },
+          {
+            "class": "solr.LowerCaseFilterFactory"
+          }
+        ]
+      },
+      "queryAnalyzer": {
+        "tokenizer": {
+          "class": "solr.StandardTokenizerFactory"
+        },
+        "filters": [
+          {
+            "class": "solr.StopFilterFactory",
+            "words": "stopwords.txt",
+            "ignoreCase": "true"
+          },
+          {
+            "class": "solr.LowerCaseFilterFactory"
+          }
+        ]
+      }
+    }
+  ],
+  "copyFields": [
+    {
+      "source": "path",
+      "dest": "content"
+    },
+    {
+      "source": "metadata",
+      "dest": "content"
+    }
+  ],
+  "defaultSearchField": "content",
+  "solrQueryParser": "lucene"
+}

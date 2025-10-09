@@ -1,0 +1,81 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix bl:  <https://sempervent.github.io/blacklake/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+bl:ObjectShape a sh:NodeShape ;
+  sh:targetClass bl:Object ;
+  sh:property [
+    sh:path dct:title ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "Object must have a title"
+  ] ;
+  sh:property [
+    sh:path dct:format ;
+    sh:minCount 1 ;
+    sh:message "Object must have a MIME type"
+  ] ;
+  sh:property [
+    sh:path bl:checksum ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "Object must have a checksum"
+  ] ;
+  sh:property [
+    sh:path bl:algo ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "Object must specify hash algorithm"
+  ] ;
+  sh:property [
+    sh:path dct:creator ;
+    sh:minCount 1 ;
+    sh:message "Object must have a creator"
+  ] ;
+  sh:property [
+    sh:path dct:created ;
+    sh:minCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:message "Object must have a creation date"
+  ] ;
+  sh:property [
+    sh:path dct:extent ;
+    sh:datatype xsd:integer ;
+    sh:message "Object size must be an integer"
+  ] .
+
+bl:CommitShape a sh:NodeShape ;
+  sh:targetClass bl:Commit ;
+  sh:property [
+    sh:path dct:title ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "Commit must have a title"
+  ] ;
+  sh:property [
+    sh:path dct:creator ;
+    sh:minCount 1 ;
+    sh:message "Commit must have a creator"
+  ] ;
+  sh:property [
+    sh:path dct:created ;
+    sh:minCount 1 ;
+    sh:datatype xsd:dateTime ;
+    sh:message "Commit must have a creation date"
+  ] .
+
+bl:PersonShape a sh:NodeShape ;
+  sh:targetClass foaf:Person ;
+  sh:property [
+    sh:path foaf:name ;
+    sh:minCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "Person must have a name"
+  ] ;
+  sh:property [
+    sh:path foaf:mbox ;
+    sh:datatype xsd:anyURI ;
+    sh:message "Person email must be a valid URI"
+  ] .

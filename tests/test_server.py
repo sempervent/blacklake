@@ -6,6 +6,7 @@ try:
     from fastapi.testclient import TestClient
 
     from blacklake.server.app import app
+
     FASTAPI_AVAILABLE = True
 except ImportError:
     FASTAPI_AVAILABLE = False

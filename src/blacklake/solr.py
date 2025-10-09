@@ -24,10 +24,7 @@ class SolrIndex:
                 "pysolr is not installed. Install with: pip install 'blacklake[server]'"
             )
         self.config = config
-        self.solr = pysolr.Solr(
-            f"{config.url}/{config.collection}",
-            always_commit=True
-        )
+        self.solr = pysolr.Solr(f"{config.url}/{config.collection}", always_commit=True)
 
     def index_document(self, doc: dict[str, Any]) -> bool:
         """Index a single document."""
@@ -47,13 +44,7 @@ class SolrIndex:
             print(f"Error indexing documents: {e}")
             return False
 
-    def search(
-        self,
-        query: str,
-        rows: int = 10,
-        start: int = 0,
-        **kwargs: Any
-    ) -> dict[str, Any]:
+    def search(self, query: str, rows: int = 10, start: int = 0, **kwargs: Any) -> dict[str, Any]:
         """Search for documents."""
         try:
             results = self.solr.search(query, rows=rows, start=start, **kwargs)

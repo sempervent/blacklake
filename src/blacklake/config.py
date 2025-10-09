@@ -36,8 +36,7 @@ class PostgresConfig(BaseModel):
     def connection_string(self) -> str:
         """Generate PostgreSQL connection string."""
         return (
-            f"postgresql://{self.username}:{self.password}"
-            f"@{self.host}:{self.port}/{self.database}"
+            f"postgresql://{self.username}:{self.password}@{self.host}:{self.port}/{self.database}"
         )
 
 

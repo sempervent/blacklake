@@ -1,0 +1,33 @@
+{
+  "@context": {
+    "dcterms": "http://purl.org/dc/terms/",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "bl": "https://sempervent.github.io/blacklake/ns#",
+    "id": "@id",
+    "type": "@type",
+    "created": {"@id": "dcterms:created", "@type": "xsd:dateTime"},
+    "modified": {"@id": "dcterms:modified", "@type": "xsd:dateTime"},
+    "size": {"@id": "dcterms:extent", "@type": "xsd:integer"},
+    "checksum": "bl:checksum",
+    "algo": "bl:algo",
+    "mime": "dcterms:format",
+    "title": "dcterms:title",
+    "description": "dcterms:description",
+    "keyword": "dcterms:subject",
+    "creator": "dcterms:creator",
+    "rights": "dcterms:rights",
+    "license": "dcterms:license",
+    "partOf": "dcterms:isPartOf",
+    "relation": "dcterms:relation",
+    "Agent": "foaf:Agent",
+    "Person": "foaf:Person",
+    "Organization": "foaf:Organization",
+    "name": "foaf:name",
+    "mbox": {"@id": "foaf:mbox", "@type": "@id"},
+    "homepage": {"@id": "foaf:homepage", "@type": "@id"},
+    "Object": "bl:Object",
+    "Commit": "bl:Commit"
+  }
+}

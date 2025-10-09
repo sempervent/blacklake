@@ -1,9 +1,14 @@
 """FastAPI application for blacklake server."""
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from fastapi import Depends, FastAPI, HTTPException  # type: ignore[import-not-found]
+    from fastapi import (  # type: ignore[import-not-found]
+        Depends,
+        FastAPI,
+        HTTPException,
+    )
     from sqlalchemy.orm import Session  # type: ignore[import-not-found]
 else:
     try:
@@ -13,14 +18,19 @@ else:
         # Optional dependencies
         class FastAPI:  # type: ignore[no-redef]
             """Dummy FastAPI for when fastapi is not installed."""
+
             def __init__(self, *args: Any, **kwargs: Any) -> None:
                 pass
+
         class HTTPException(Exception):  # type: ignore[no-redef]  # noqa: N818
             """Dummy HTTPException."""
+
             pass
+
         def Depends(*args: Any, **kwargs: Any) -> Any:  # type: ignore[misc]  # noqa: N802
             """Dummy Depends."""
             return None
+
         Session = Any  # type: ignore[misc, assignment]
 
 from pydantic import BaseModel
@@ -28,7 +38,7 @@ from pydantic import BaseModel
 from blacklake import __version__
 from blacklake.config import BlacklakeConfig, load_config
 from blacklake.server.database import get_db
-from blacklake.server.models import Commit, Repository
+from blacklake.server.models import Commit, Ref, Remote, Repository
 
 app = FastAPI(
     title="Blacklake API",
@@ -40,12 +50,14 @@ app = FastAPI(
 # Pydantic schemas
 class RepositoryCreate(BaseModel):
     """Schema for creating a repository."""
+
     name: str
     description: str | None = None
 
 
 class RepositoryResponse(BaseModel):
     """Schema for repository response."""
+
     id: int
     name: str
     description: str | None
@@ -55,6 +67,7 @@ class RepositoryResponse(BaseModel):
 
 class CommitCreate(BaseModel):
     """Schema for creating a commit."""
+
     message: str
     author: str
     repository_id: int
@@ -63,6 +76,7 @@ class CommitCreate(BaseModel):
 
 class CommitResponse(BaseModel):
     """Schema for commit response."""
+
     id: int
     sha: str
     message: str
@@ -71,6 +85,79 @@ class CommitResponse(BaseModel):
     parent_sha: str | None
 
     model_config = {"from_attributes": True}
+
+
+class RefCreate(BaseModel):
+    """Schema for creating a reference."""
+
+    name: str
+    ref_type: str
+    target_sha: str
+    repository_id: int
+
+
+class RefResponse(BaseModel):
+    """Schema for reference response."""
+
+    id: int
+    name: str
+    ref_type: str
+    target_sha: str
+    repository_id: int
+
+    model_config = {"from_attributes": True}
+
+
+class RemoteCreate(BaseModel):
+    """Schema for creating a remote."""
+
+    name: str
+    url: str
+    repository_id: int
+
+
+class RemoteResponse(BaseModel):
+    """Schema for remote response."""
+
+    id: int
+    name: str
+    url: str
+    repository_id: int
+
+    model_config = {"from_attributes": True}
+
+
+class SearchRequest(BaseModel):
+    """Schema for search request."""
+
+    query: str
+    repository_id: int | None = None
+    limit: int = 10
+    offset: int = 0
+
+
+class SearchResponse(BaseModel):
+    """Schema for search response."""
+
+    results: list[dict[str, Any]]
+    total: int
+    limit: int
+    offset: int
+
+
+class MetadataRequest(BaseModel):
+    """Schema for metadata request."""
+
+    metadata: dict[str, Any]
+
+
+class MetadataResponse(BaseModel):
+    """Schema for metadata response."""
+
+    id: str
+    metadata: dict[str, Any]
+    created: datetime
+    updated: datetime
 
 
 # Dependency to get config
@@ -85,11 +172,7 @@ def get_config() -> BlacklakeConfig:
 @app.get("/")
 async def root() -> dict[str, str]:
     """Root endpoint."""
-    return {
-        "name": "Blacklake API",
-        "version": __version__,
-        "status": "operational"
-    }
+    return {"name": "Blacklake API", "version": __version__, "status": "operational"}
 
 
 @app.get("/health")
@@ -101,7 +184,7 @@ async def health() -> dict[str, str]:
 @app.post("/repositories", response_model=RepositoryResponse)
 async def create_repository(
     repo: RepositoryCreate,
-    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
 ) -> Any:
     """Create a new repository."""
     db_repo = Repository(name=repo.name, description=repo.description)
@@ -113,7 +196,7 @@ async def create_repository(
 
 @app.get("/repositories", response_model=list[RepositoryResponse])
 async def list_repositories(
-    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
 ) -> Any:
     """List all repositories."""
     return db.query(Repository).all()
@@ -122,7 +205,7 @@ async def list_repositories(
 @app.get("/repositories/{repo_id}", response_model=RepositoryResponse)
 async def get_repository(
     repo_id: int,
-    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
 ) -> Any:
     """Get a repository by ID."""
     repo = db.query(Repository).filter(Repository.id == repo_id).first()
@@ -134,7 +217,7 @@ async def get_repository(
 @app.post("/commits", response_model=CommitResponse)
 async def create_commit(
     commit: CommitCreate,
-    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
 ) -> Any:
     """Create a new commit."""
     import hashlib
@@ -149,7 +232,7 @@ async def create_commit(
         message=commit.message,
         author=commit.author,
         repository_id=commit.repository_id,
-        parent_sha=commit.parent_sha
+        parent_sha=commit.parent_sha,
     )
     db.add(db_commit)
     db.commit()
@@ -160,7 +243,7 @@ async def create_commit(
 @app.get("/commits", response_model=list[CommitResponse])
 async def list_commits(
     repository_id: int | None = None,
-    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
 ) -> Any:
     """List commits, optionally filtered by repository."""
     query = db.query(Commit)
@@ -169,9 +252,193 @@ async def list_commits(
     return query.order_by(Commit.created_at.desc()).all()
 
 
+@app.get("/commits/{commit_id}", response_model=CommitResponse)
+async def get_commit(
+    commit_id: int,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Get a commit by ID."""
+    commit = db.query(Commit).filter(Commit.id == commit_id).first()
+    if not commit:
+        raise HTTPException(status_code=404, detail="Commit not found")
+    return commit
+
+
+@app.post("/refs", response_model=RefResponse)
+async def create_ref(
+    ref: RefCreate,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Create a new reference."""
+    db_ref = Ref(
+        name=ref.name,
+        ref_type=ref.ref_type,
+        target_sha=ref.target_sha,
+        repository_id=ref.repository_id,
+    )
+    db.add(db_ref)
+    db.commit()
+    db.refresh(db_ref)
+    return db_ref
+
+
+@app.get("/refs", response_model=list[RefResponse])
+async def list_refs(
+    repository_id: int | None = None,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """List references, optionally filtered by repository."""
+    query = db.query(Ref)
+    if repository_id:
+        query = query.filter(Ref.repository_id == repository_id)
+    return query.all()
+
+
+@app.get("/refs/{ref_id}", response_model=RefResponse)
+async def get_ref(
+    ref_id: int,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Get a reference by ID."""
+    ref = db.query(Ref).filter(Ref.id == ref_id).first()
+    if not ref:
+        raise HTTPException(status_code=404, detail="Reference not found")
+    return ref
+
+
+@app.post("/remotes", response_model=RemoteResponse)
+async def create_remote(
+    remote: RemoteCreate,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Create a new remote."""
+    db_remote = Remote(name=remote.name, url=remote.url, repository_id=remote.repository_id)
+    db.add(db_remote)
+    db.commit()
+    db.refresh(db_remote)
+    return db_remote
+
+
+@app.get("/remotes", response_model=list[RemoteResponse])
+async def list_remotes(
+    repository_id: int | None = None,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """List remotes, optionally filtered by repository."""
+    query = db.query(Remote)
+    if repository_id:
+        query = query.filter(Remote.repository_id == repository_id)
+    return query.all()
+
+
+@app.get("/remotes/{remote_id}", response_model=RemoteResponse)
+async def get_remote(
+    remote_id: int,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Get a remote by ID."""
+    remote = db.query(Remote).filter(Remote.id == remote_id).first()
+    if not remote:
+        raise HTTPException(status_code=404, detail="Remote not found")
+    return remote
+
+
+@app.post("/search", response_model=SearchResponse)
+async def search(
+    request: SearchRequest,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Search for data using Solr."""
+    # TODO: Implement actual Solr search integration
+    # For now, return empty results
+    return SearchResponse(results=[], total=0, limit=request.limit, offset=request.offset)
+
+
+@app.get("/objects/{sha256}")
+async def get_object(
+    sha256: str,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Get object by SHA-256 hash."""
+    # TODO: Implement object retrieval from S3
+    raise HTTPException(status_code=404, detail="Object not found")
+
+
+@app.post("/objects")
+async def create_object(
+    sha256: str,
+    content: bytes,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Create or update object."""
+    # TODO: Implement object storage to S3
+    return {"sha256": sha256, "status": "stored"}
+
+
+# Metadata endpoints
+@app.post("/metadata/objects", response_model=MetadataResponse)
+async def create_object_metadata(
+    request: MetadataRequest,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Create object metadata with JSON-LD validation."""
+    # TODO: Implement metadata storage with SHACL validation
+    return MetadataResponse(
+        id="bl:obj:sha256:test",
+        metadata=request.metadata,
+        created=datetime.utcnow(),
+        updated=datetime.utcnow(),
+    )
+
+
+@app.get("/metadata/objects/{object_id}", response_model=MetadataResponse)
+async def get_object_metadata(
+    object_id: str,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Get object metadata as compacted JSON-LD."""
+    # TODO: Implement metadata retrieval
+    raise HTTPException(status_code=404, detail="Object metadata not found")
+
+
+@app.post("/metadata/agents", response_model=MetadataResponse)
+async def create_agent_metadata(
+    request: MetadataRequest,
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Create agent metadata (Person/Organization) with FOAF validation."""
+    # TODO: Implement agent metadata storage
+    return MetadataResponse(
+        id="urn:uuid:test",
+        metadata=request.metadata,
+        created=datetime.utcnow(),
+        updated=datetime.utcnow(),
+    )
+
+
+@app.get("/metadata/agents", response_model=list[MetadataResponse])
+async def list_agents(
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """List all agents (Person/Organization)."""
+    # TODO: Implement agent listing
+    return []
+
+
+@app.get("/metadata/export")
+async def export_metadata(
+    format: str = "ttl",
+    db: Any = Depends(lambda: next(get_db(get_config().postgres))),  # type: ignore[arg-type]
+) -> Any:
+    """Export all metadata in specified format (ttl, nquads, jsonld)."""
+    # TODO: Implement metadata export
+    return {"format": format, "data": "Export not yet implemented"}
+
+
 if __name__ == "__main__":
     try:
         import uvicorn  # type: ignore[import-not-found]
+
         uvicorn.run(app, host="0.0.0.0", port=8000)
     except ImportError:
         print("uvicorn not installed. Install with: pip install 'blacklake[server]'")

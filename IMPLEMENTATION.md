@@ -10,7 +10,7 @@ Successfully initialized the **blacklake** repository - a git-like data storage 
 
 - **pyproject.toml**: Modern Python project configuration using Hatchling as build backend
 - **src/blacklake**: Package with proper src layout
-- **Dependencies**: 
+- **Dependencies**:
   - Core: click, boto3, pydantic, pyyaml
   - Optional[server]: fastapi, uvicorn, sqlalchemy, alembic, psycopg2-binary, pysolr
   - Optional[dev]: pytest, pytest-cov, mypy, ruff, type stubs
