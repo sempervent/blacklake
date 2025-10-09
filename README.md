@@ -30,6 +30,35 @@ Modern data workflows need **version control for datasets** with **semantic meta
 | **Full-Text Search** | Solr integration with semantic fields |
 | **REST API** | FastAPI server with OpenAPI documentation |
 | **Docker Ready** | Complete stack with docker-compose |
+| **Production DB** | Patroni HA + PgBouncer + pgBackRest |
+
+## Production Database Stack
+
+Blacklake includes a complete production-ready database infrastructure:
+
+- **🔄 High Availability**: Patroni cluster with automatic failover
+- **🏊 Connection Pooling**: PgBouncer for optimal performance
+- **💾 Reliable Backups**: pgBackRest with S3 integration
+- **📊 Monitoring**: PostgreSQL and PgBouncer metrics
+- **🔍 Metadata Integration**: Backups registered in Blacklake
+
+### Quick Database Setup
+
+```bash
+# Start the complete database stack
+docker compose -f infra/docker-compose.db.yml up -d
+
+# Check cluster health
+curl http://localhost:8008/health  # Patroni PG0
+curl http://localhost:8009/health  # Patroni PG1
+curl http://localhost:8000/health/db  # Application health
+```
+
+### Documentation
+
+- **[PostgreSQL HA](https://sempervent.github.io/blacklake/ops/postgres-ha/)** - Patroni cluster setup
+- **[Connection Pooling](https://sempervent.github.io/blacklake/ops/pooling/)** - PgBouncer configuration
+- **[Backups](https://sempervent.github.io/blacklake/ops/backups/)** - pgBackRest with Blacklake integration
 
 ## Quick Start
 

@@ -1,0 +1,221 @@
+version: '3.8'
+
+services:
+  # etcd for Patroni DCS
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.9
+    container_name: blacklake-etcd
+    environment:
+      - ETCD_NAME=etcd
+      - ETCD_DATA_DIR=/etcd-data
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      - ETCD_ADVERTISE_CLIENT_URLS=http://etcd:2379
+      - ETCD_LISTEN_PEER_URLS=http://0.0.0.0:2380
+      - ETCD_INITIAL_ADVERTISE_PEER_URLS=http://etcd:2380
+      - ETCD_INITIAL_CLUSTER=etcd=http://etcd:2380
+      - ETCD_INITIAL_CLUSTER_TOKEN=blacklake-cluster
+      - ETCD_INITIAL_CLUSTER_STATE=new
+    command: etcd
+    volumes:
+      - etcd-data:/etcd-data
+    networks:
+      - blacklake-db
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Patroni PostgreSQL nodes
+  patroni-pg0:
+    image: postgres:16-alpine
+    container_name: blacklake-patroni-pg0
+    environment:
+      - POSTGRES_SUPERUSER_PASSWORD=${POSTGRES_SUPERUSER_PASSWORD:-superuser123}
+      - POSTGRES_REPL_PASSWORD=${POSTGRES_REPL_PASSWORD:-repl123}
+      - POSTGRES_APP_PASSWORD=${POSTGRES_APP_PASSWORD:-app123}
+      - POSTGRES_PGBOUNCER_PASSWORD=${POSTGRES_PGBOUNCER_PASSWORD:-pgbouncer123}
+    volumes:
+      - patroni-pg0-data:/var/lib/postgresql/data
+      - ./infra/patroni/patroni-pg0.yml:/etc/patroni/patroni.yml:ro
+      - ./infra/patroni/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: >
+      bash -c "
+        pip install patroni[etcd] psycopg2-binary &&
+        patroni /etc/patroni/patroni.yml
+      "
+    networks:
+      - blacklake-db
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8008/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  patroni-pg1:
+    image: postgres:16-alpine
+    container_name: blacklake-patroni-pg1
+    environment:
+      - POSTGRES_SUPERUSER_PASSWORD=${POSTGRES_SUPERUSER_PASSWORD:-superuser123}
+      - POSTGRES_REPL_PASSWORD=${POSTGRES_REPL_PASSWORD:-repl123}
+      - POSTGRES_APP_PASSWORD=${POSTGRES_APP_PASSWORD:-app123}
+      - POSTGRES_PGBOUNCER_PASSWORD=${POSTGRES_PGBOUNCER_PASSWORD:-pgbouncer123}
+    volumes:
+      - patroni-pg1-data:/var/lib/postgresql/data
+      - ./infra/patroni/patroni-pg1.yml:/etc/patroni/patroni.yml:ro
+      - ./infra/patroni/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: >
+      bash -c "
+        pip install patroni[etcd] psycopg2-binary &&
+        patroni /etc/patroni/patroni.yml
+      "
+    networks:
+      - blacklake-db
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8008/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # HAProxy for VIP
+  haproxy:
+    image: haproxy:2.8-alpine
+    container_name: blacklake-haproxy
+    volumes:
+      - ./infra/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "5432:5432"  # PostgreSQL VIP
+    networks:
+      - blacklake-db
+    depends_on:
+      - patroni-pg0
+      - patroni-pg1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8404/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PgBouncer connection pooler
+  pgbouncer:
+    image: pgbouncer/pgbouncer:latest
+    container_name: blacklake-pgbouncer
+    environment:
+      - DATABASES_HOST=haproxy
+      - DATABASES_PORT=5432
+      - DATABASES_DBNAME=blacklake
+      - DATABASES_USER=app_user
+      - DATABASES_PASSWORD=${POSTGRES_APP_PASSWORD:-app123}
+      - PGBOUNCER_AUTH_USER=pgbouncer_auth
+      - PGBOUNCER_AUTH_PASSWORD=${POSTGRES_PGBOUNCER_PASSWORD:-pgbouncer123}
+    volumes:
+      - ./infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./infra/pgbouncer/auth_query.sql:/docker-entrypoint-initdb.d/auth_query.sql:ro
+      - pgbouncer-logs:/var/log/pgbouncer
+    ports:
+      - "6432:6432"  # PgBouncer port
+      - "9127:9127"  # PgBouncer metrics
+    networks:
+      - blacklake-db
+    depends_on:
+      haproxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "psql", "-h", "localhost", "-p", "6432", "-U", "app_user", "-d", "blacklake", "-c", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgBackRest for backups
+  pgbackrest:
+    image: postgres:16-alpine
+    container_name: blacklake-pgbackrest
+    environment:
+      - S3_ENDPOINT=${S3_ENDPOINT:-http://minio:9000}
+      - S3_REGION=${S3_REGION:-us-east-1}
+      - S3_BUCKET=${S3_BUCKET:-blacklake-backups}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-minioadmin}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-minioadmin}
+    volumes:
+      - ./infra/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      - patroni-pg0-data:/var/lib/postgresql/data:ro
+      - pgbackrest-spool:/var/spool/pgbackrest
+      - ./infra/cron:/scripts:ro
+    command: >
+      bash -c "
+        apk add --no-cache pgbackrest &&
+        chmod +x /scripts/backup.sh &&
+        crond -f
+      "
+    networks:
+      - blacklake-db
+    depends_on:
+      - patroni-pg0
+      - minio
+
+  # MinIO for S3-compatible storage
+  minio:
+    image: minio/minio:latest
+    container_name: blacklake-minio
+    environment:
+      - MINIO_ROOT_USER=${AWS_ACCESS_KEY_ID:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${AWS_SECRET_ACCESS_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"  # MinIO Console
+    networks:
+      - blacklake-db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL metrics exporter
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: blacklake-postgres-exporter
+    environment:
+      - DATA_SOURCE_NAME=postgresql://exporter:${POSTGRES_EXPORTER_PASSWORD:-exporter123}@haproxy:5432/blacklake?sslmode=require
+    ports:
+      - "9187:9187"
+    networks:
+      - blacklake-db
+    depends_on:
+      haproxy:
+        condition: service_healthy
+
+  # PgBouncer metrics exporter
+  pgbouncer-exporter:
+    image: spreaker/pgbouncer_exporter:latest
+    container_name: blacklake-pgbouncer-exporter
+    environment:
+      - PGBOUNCER_EXPORTER_PGBOUNCER_CONNECTION_STRING=postgres://pgbouncer_admin:${POSTGRES_PGBOUNCER_PASSWORD:-pgbouncer123}@pgbouncer:6432/pgbouncer
+    ports:
+      - "9128:9128"
+    networks:
+      - blacklake-db
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+volumes:
+  etcd-data:
+  patroni-pg0-data:
+  patroni-pg1-data:
+  pgbouncer-logs:
+  pgbackrest-spool:
+  minio-data:
+
+networks:
+  blacklake-db:
+    driver: bridge

@@ -1,7 +1,10 @@
 """FastAPI application for blacklake server."""
 
+import logging
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from fastapi import (  # type: ignore[import-not-found]
@@ -433,6 +436,39 @@ async def export_metadata(
     """Export all metadata in specified format (ttl, nquads, jsonld)."""
     # TODO: Implement metadata export
     return {"format": format, "data": "Export not yet implemented"}
+
+
+# Health check endpoints
+@app.get("/health/db")
+async def health_database() -> dict[str, Any]:
+    """Check database health with timeout."""
+    try:
+        from blacklake.db.session import check_database_health
+
+        is_healthy = check_database_health()
+        if is_healthy:
+            return {"status": "healthy", "database": "connected"}
+        else:
+            return {"status": "unhealthy", "database": "disconnected"}
+    except Exception as e:
+        logger.error(f"Database health check failed: {e}")
+        return {"status": "unhealthy", "database": "error", "error": str(e)}
+
+
+@app.get("/health/ha")
+async def health_ha() -> dict[str, Any]:
+    """Check Patroni HA cluster health."""
+    try:
+        from blacklake.db.session import check_ha_health
+
+        is_healthy = check_ha_health()
+        if is_healthy:
+            return {"status": "healthy", "ha": "cluster_healthy"}
+        else:
+            return {"status": "degraded", "ha": "cluster_issues"}
+    except Exception as e:
+        logger.error(f"HA health check failed: {e}")
+        return {"status": "unhealthy", "ha": "error", "error": str(e)}
 
 
 if __name__ == "__main__":

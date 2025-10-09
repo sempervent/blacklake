@@ -1,142 +1,281 @@
-# Observability
+# Database Observability and Monitoring
 
-Monitoring, logging, and observability for Blacklake deployments.
+Comprehensive monitoring setup for Blacklake's database infrastructure with Prometheus metrics, Grafana dashboards, and alerting.
 
-## Logging
+## Architecture
 
-### Log Configuration
+```mermaid
+graph TB
+    subgraph "Database Layer"
+        PG0[Patroni PG0]
+        PG1[Patroni PG1]
+        PGB[PgBouncer]
+    end
 
+    subgraph "Metrics Collection"
+        PGE[PostgreSQL Exporter]
+        PBME[PgBouncer Exporter]
+        HAE[HAProxy Exporter]
+    end
+
+    subgraph "Monitoring Stack"
+        PROM[Prometheus]
+        GRAF[Grafana]
+        ALERT[AlertManager]
+    end
+
+    subgraph "Storage"
+        TS[Time Series DB]
+        LOGS[Log Storage]
+    end
+
+    PG0 --> PGE
+    PG1 --> PGE
+    PGB --> PBME
+    PGE --> PROM
+    PBME --> PROM
+    HAE --> PROM
+    PROM --> TS
+    PROM --> GRAF
+    PROM --> ALERT
+```
+
+## Metrics Collection
+
+### PostgreSQL Metrics
+- **Connection Metrics**: Active connections, connection limits
+- **Query Performance**: Query duration, slow queries, locks
+- **Replication**: Lag, replication slots, WAL generation
+- **Database Size**: Database size, table sizes, index usage
+- **Cache Performance**: Buffer hit ratio, cache efficiency
+
+### PgBouncer Metrics
+- **Pool Metrics**: Active connections, pool utilization
+- **Query Metrics**: Queries per second, average query time
+- **Client Metrics**: Client connections, wait time
+- **Server Metrics**: Server connections, server utilization
+
+### HAProxy Metrics
+- **Backend Health**: Server status, health checks
+- **Connection Metrics**: Active connections, connection rate
+- **Response Time**: Average response time, error rate
+- **Load Balancing**: Distribution across backends
+
+## Prometheus Configuration
+
+### postgres-exporter
 ```yaml
-# .bl/config.yml
-server:
-  logging:
-    level: "INFO"
-    format: "json"
-    file: "/var/log/blacklake/server.log"
-    rotation:
-      max_size: "100MB"
-      max_files: 5
-      compress: true
+# PostgreSQL exporter configuration
+DATA_SOURCE_NAME: "postgresql://exporter:exporter123@haproxy:5432/blacklake?sslmode=require"
 ```
 
-### Log Levels
+**Key Metrics**:
+- `pg_stat_database_*` - Database statistics
+- `pg_stat_user_tables_*` - Table statistics
+- `pg_stat_user_indexes_*` - Index statistics
+- `pg_replication_*` - Replication metrics
+- `pg_stat_activity_*` - Active connections
 
-| Level | Description | Usage |
-|-------|-------------|-------|
-| `DEBUG` | Detailed information | Development |
-| `INFO` | General information | Production |
-| `WARNING` | Warning messages | Production |
-| `ERROR` | Error messages | Production |
-| `CRITICAL` | Critical errors | Production |
-
-### Structured Logging
-
-```python
-import logging
-import json
-
-logger = logging.getLogger(__name__)
-
-# Structured log entry
-logger.info("Object stored", extra={
-    "object_id": "abc123...",
-    "size": 1024000,
-    "storage": "s3",
-    "bucket": "blacklake-data"
-})
-```
-
-## Metrics
-
-### Application Metrics
-
-```python
-from prometheus_client import Counter, Histogram, Gauge
-
-# Request metrics
-REQUEST_COUNT = Counter('blacklake_requests_total', 'Total requests', ['method', 'endpoint'])
-REQUEST_DURATION = Histogram('blacklake_request_duration_seconds', 'Request duration')
-
-# Object metrics
-OBJECTS_STORED = Counter('blacklake_objects_stored_total', 'Objects stored')
-OBJECTS_RETRIEVED = Counter('blacklake_objects_retrieved_total', 'Objects retrieved')
-
-# Search metrics
-SEARCH_QUERIES = Counter('blacklake_search_queries_total', 'Search queries')
-SEARCH_DURATION = Histogram('blacklake_search_duration_seconds', 'Search duration')
-```
-
-### System Metrics
-
+### pgbouncer-exporter
 ```yaml
-# System monitoring
-monitoring:
-  cpu:
-    enabled: true
-    threshold: 80  # percent
-  memory:
-    enabled: true
-    threshold: 85  # percent
-  disk:
-    enabled: true
-    threshold: 90  # percent
+# PgBouncer exporter configuration
+PGBOUNCER_EXPORTER_PGBOUNCER_CONNECTION_STRING: "postgres://pgbouncer_admin:pgbouncer123@pgbouncer:6432/pgbouncer"
+```
+
+**Key Metrics**:
+- `pgbouncer_pools_*` - Pool statistics
+- `pgbouncer_clients_*` - Client connections
+- `pgbouncer_servers_*` - Server connections
+- `pgbouncer_stats_*` - General statistics
+
+## Grafana Dashboards
+
+### PostgreSQL Overview Dashboard
+```json
+{
+  "dashboard": {
+    "title": "PostgreSQL Overview",
+    "panels": [
+      {
+        "title": "Database Connections",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "pg_stat_database_numbackends",
+            "legendFormat": "Active Connections"
+          }
+        ]
+      },
+      {
+        "title": "Query Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_database_tup_returned[5m])",
+            "legendFormat": "Tuples Returned/sec"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### PgBouncer Dashboard
+```json
+{
+  "dashboard": {
+    "title": "PgBouncer Pooling",
+    "panels": [
+      {
+        "title": "Pool Utilization",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "pgbouncer_pools_cl_active / pgbouncer_pools_maxwait",
+            "legendFormat": "Pool Utilization %"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Alerting Rules
+
+### Critical Alerts
+```yaml
+groups:
+  - name: database-critical
+    rules:
+      - alert: DatabaseDown
+        expr: up{job="postgres-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database is down"
+
+      - alert: HighConnectionCount
+        expr: pg_stat_database_numbackends / pg_settings_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High connection count: {{ $value }}%"
+
+      - alert: ReplicationLag
+        expr: pg_replication_lag > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Replication lag is {{ $value }} seconds"
+```
+
+### Performance Alerts
+```yaml
+  - name: database-performance
+    rules:
+      - alert: SlowQueries
+        expr: rate(pg_stat_database_tup_returned[5m]) < 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow query performance detected"
+
+      - alert: HighCacheMissRatio
+        expr: (1 - (pg_stat_database_blks_hit / (pg_stat_database_blks_hit + pg_stat_database_blks_read))) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High cache miss ratio: {{ $value }}%"
+```
+
+## Log Management
+
+### PostgreSQL Logs
+```sql
+-- Enable comprehensive logging
+ALTER SYSTEM SET log_statement = 'all';
+ALTER SYSTEM SET log_min_duration_statement = 1000;
+ALTER SYSTEM SET log_connections = on;
+ALTER SYSTEM SET log_disconnections = on;
+ALTER SYSTEM SET log_lock_waits = on;
+ALTER SYSTEM SET log_checkpoints = on;
+```
+
+### PgBouncer Logs
+```ini
+# pgbouncer.ini logging configuration
+log_connections = 1
+log_disconnections = 1
+log_pooler_errors = 1
+log_stats = 1
+```
+
+### Log Rotation
+```bash
+# /etc/logrotate.d/postgresql
+/var/log/postgresql/*.log {
+    daily
+    missingok
+    rotate 52
+    compress
+    delaycompress
+    notifempty
+    create 644 postgres postgres
+    postrotate
+        /bin/kill -HUP `cat /var/run/postgresql/postgresql.pid 2> /dev/null` 2> /dev/null || true
+    endscript
+}
 ```
 
 ## Health Checks
 
-### Application Health
-
+### Application Health Endpoints
 ```python
-@app.get("/health")
-async def health_check():
-    """Application health check."""
-    return {
-        "status": "healthy",
-        "timestamp": datetime.utcnow().isoformat(),
-        "version": __version__,
-        "services": {
-            "database": await check_database(),
-            "solr": await check_solr(),
-            "s3": await check_s3()
-        }
-    }
+# Database health check
+@app.get("/health/db")
+async def health_database():
+    try:
+        with engine.connect() as conn:
+            result = conn.execute(text("SELECT 1"))
+            return {"status": "healthy", "database": "connected"}
+    except Exception as e:
+        return {"status": "unhealthy", "database": "error", "error": str(e)}
+
+# HA cluster health check
+@app.get("/health/ha")
+async def health_ha():
+    try:
+        # Check Patroni cluster health
+        response = requests.get("http://patroni-pg0:8008/health")
+        return {"status": "healthy", "ha": "cluster_healthy"}
+    except Exception as e:
+        return {"status": "unhealthy", "ha": "error", "error": str(e)}
 ```
 
-### Service Health Checks
+### External Health Checks
+```bash
+# Database connectivity
+curl -f http://localhost:8000/health/db
 
-```python
-async def check_database():
-    """Check database connectivity."""
-    try:
-        async with get_db() as db:
-            await db.execute("SELECT 1")
-        return "healthy"
-    except Exception:
-        return "unhealthy"
+# HA cluster health
+curl -f http://localhost:8000/health/ha
 
-async def check_solr():
-    """Check Solr connectivity."""
-    try:
-        response = await solr_client.ping()
-        return "healthy" if response.status == 200 else "unhealthy"
-    except Exception:
-        return "unhealthy"
-
-async def check_s3():
-    """Check S3 connectivity."""
-    try:
-        await s3_client.head_bucket(Bucket="blacklake-data")
-        return "healthy"
-    except Exception:
-        return "unhealthy"
+# Patroni cluster status
+curl -f http://localhost:8008/health
+curl -f http://localhost:8009/health
 ```
 
-## Monitoring Stack
+## Monitoring Setup
 
-### Prometheus + Grafana
-
+### Docker Compose Monitoring Stack
 ```yaml
-# docker-compose.yml
 version: '3.8'
 services:
   prometheus:
@@ -158,284 +297,152 @@ services:
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:
-      - grafana_data:/var/lib/grafana
+      - grafana-storage:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+
+volumes:
+  grafana-storage:
 ```
 
 ### Prometheus Configuration
-
 ```yaml
 # prometheus.yml
 global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'blacklake-api'
+  - job_name: 'postgres-exporter'
     static_configs:
-      - targets: ['api:8000']
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 10s
+
+  - job_name: 'pgbouncer-exporter'
+    static_configs:
+      - targets: ['pgbouncer-exporter:9128']
+    scrape_interval: 10s
+
+  - job_name: 'haproxy'
+    static_configs:
+      - targets: ['haproxy:8404']
+    scrape_interval: 10s
+
+  - job_name: 'blacklake-app'
+    static_configs:
+      - targets: ['blacklake-app:8000']
+    scrape_interval: 30s
     metrics_path: '/metrics'
-    scrape_interval: 5s
-
-  - job_name: 'postgres'
-    static_configs:
-      - targets: ['postgres:5432']
-
-  - job_name: 'solr'
-    static_configs:
-      - targets: ['solr:8983']
 ```
 
-## Alerting
+## Key Metrics to Monitor
 
-### Alert Rules
+### Database Performance
+- **Connection Count**: `pg_stat_database_numbackends`
+- **Query Rate**: `rate(pg_stat_database_tup_returned[5m])`
+- **Cache Hit Ratio**: `pg_stat_database_blks_hit / (pg_stat_database_blks_hit + pg_stat_database_blks_read)`
+- **Replication Lag**: `pg_replication_lag`
 
-```yaml
-# alerting.yml
-groups:
-  - name: blacklake
-    rules:
-      - alert: HighErrorRate
-        expr: rate(blacklake_requests_total{status="error"}[5m]) > 0.1
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "High error rate detected"
+### Pooling Performance
+- **Pool Utilization**: `pgbouncer_pools_cl_active / pgbouncer_pools_maxwait`
+- **Wait Time**: `pgbouncer_stats_avg_wait`
+- **Query Rate**: `rate(pgbouncer_stats_total_requests[5m])`
 
-      - alert: HighResponseTime
-        expr: histogram_quantile(0.95, rate(blacklake_request_duration_seconds_bucket[5m])) > 1
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "High response time detected"
-
-      - alert: DatabaseDown
-        expr: up{job="postgres"} == 0
-        for: 1m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Database is down"
-```
-
-### Alert Channels
-
-```yaml
-# alertmanager.yml
-route:
-  group_by: ['alertname']
-  group_wait: 10s
-  group_interval: 10s
-  repeat_interval: 1h
-  receiver: 'web.hook'
-
-receivers:
-  - name: 'web.hook'
-    webhook_configs:
-      - url: 'http://localhost:5001/'
-        send_resolved: true
-
-  - name: 'slack'
-    slack_configs:
-      - api_url: 'https://hooks.slack.com/services/...'
-        channel: '#alerts'
-        title: 'Blacklake Alert'
-        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
-```
-
-## Tracing
-
-### OpenTelemetry Integration
-
-```python
-from opentelemetry import trace
-from opentelemetry.exporter.jaeger.thrift import JaegerExporter
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
-
-# Configure tracing
-trace.set_tracer_provider(TracerProvider())
-tracer = trace.get_tracer(__name__)
-
-# Jaeger exporter
-jaeger_exporter = JaegerExporter(
-    agent_host_name="jaeger",
-    agent_port=6831,
-)
-
-span_processor = BatchSpanProcessor(jaeger_exporter)
-trace.get_tracer_provider().add_span_processor(span_processor)
-```
-
-### Distributed Tracing
-
-```python
-@app.post("/objects")
-async def create_object(
-    content: bytes,
-    request: Request
-):
-    """Create object with tracing."""
-    with tracer.start_as_current_span("create_object") as span:
-        span.set_attribute("object.size", len(content))
-        span.set_attribute("object.type", "blob")
-
-        # Store object
-        result = await store_object(content)
-
-        span.set_attribute("object.id", result["id"])
-        span.set_attribute("object.sha256", result["sha256"])
-
-        return result
-```
-
-## Performance Monitoring
-
-### Key Metrics
-
-| Metric | Description | Threshold |
-|--------|-------------|-----------|
-| **Request Rate** | Requests per second | > 1000 RPS |
-| **Response Time** | 95th percentile latency | < 500ms |
-| **Error Rate** | Error percentage | < 1% |
-| **Memory Usage** | Memory consumption | < 80% |
-| **CPU Usage** | CPU utilization | < 70% |
-| **Disk Usage** | Disk space usage | < 85% |
-
-### Performance Dashboards
-
-```json
-{
-  "dashboard": {
-    "title": "Blacklake Performance",
-    "panels": [
-      {
-        "title": "Request Rate",
-        "type": "graph",
-        "targets": [
-          {
-            "expr": "rate(blacklake_requests_total[5m])",
-            "legendFormat": "Requests/sec"
-          }
-        ]
-      },
-      {
-        "title": "Response Time",
-        "type": "graph",
-        "targets": [
-          {
-            "expr": "histogram_quantile(0.95, rate(blacklake_request_duration_seconds_bucket[5m]))",
-            "legendFormat": "95th percentile"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-## Log Analysis
-
-### ELK Stack
-
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  elasticsearch:
-    image: elasticsearch:8.0.0
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-    ports:
-      - "9200:9200"
-
-  logstash:
-    image: logstash:8.0.0
-    volumes:
-      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf
-    ports:
-      - "5044:5044"
-
-  kibana:
-    image: kibana:8.0.0
-    ports:
-      - "5601:5601"
-    environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-```
-
-### Logstash Configuration
-
-```ruby
-# logstash.conf
-input {
-  beats {
-    port => 5044
-  }
-}
-
-filter {
-  if [fields][service] == "blacklake" {
-    grok {
-      match => { "message" => "%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{GREEDYDATA:message}" }
-    }
-
-    date {
-      match => [ "timestamp", "ISO8601" ]
-    }
-  }
-}
-
-output {
-  elasticsearch {
-    hosts => ["elasticsearch:9200"]
-    index => "blacklake-%{+YYYY.MM.dd}"
-  }
-}
-```
+### System Resources
+- **CPU Usage**: `rate(process_cpu_seconds_total[5m])`
+- **Memory Usage**: `process_resident_memory_bytes`
+- **Disk I/O**: `rate(node_disk_io_time_seconds_total[5m])`
 
 ## Troubleshooting
 
 ### Common Issues
 
-**High Memory Usage**
-```bash
-# Check memory usage
-docker stats
+#### 1. High Connection Count
+**Symptoms**: Connection limit warnings
+**Resolution**:
+```sql
+-- Check current connections
+SELECT count(*) FROM pg_stat_activity;
 
-# Check specific container
-docker exec -it blacklake-api ps aux
+-- Check connection limits
+SHOW max_connections;
+
+-- Adjust PgBouncer pool size
+ALTER DATABASE blacklake SET pool_size = 100;
 ```
 
-**Slow Queries**
+#### 2. Replication Lag
+**Symptoms**: Replica falling behind
+**Resolution**:
+```bash
+# Check replication status
+curl http://patroni-pg1:8008/replica
+
+# Check WAL generation
+SELECT pg_current_wal_lsn();
+```
+
+#### 3. Slow Queries
+**Symptoms**: High query duration
+**Resolution**:
 ```sql
--- Check slow queries
+-- Identify slow queries
 SELECT query, mean_time, calls
 FROM pg_stat_statements
 ORDER BY mean_time DESC
 LIMIT 10;
+
+-- Check for locks
+SELECT * FROM pg_locks WHERE NOT granted;
 ```
 
-**Search Performance**
-```bash
-# Check Solr performance
-curl "http://localhost:8983/solr/blacklake/admin/mbeans?stats=true"
+### Performance Tuning
+
+#### Database Tuning
+```sql
+-- Adjust shared_buffers
+ALTER SYSTEM SET shared_buffers = '1GB';
+
+-- Enable query statistics
+ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements';
+
+-- Set work memory
+ALTER SYSTEM SET work_mem = '64MB';
 ```
 
-### Debug Mode
+#### PgBouncer Tuning
+```ini
+# Adjust pool sizes
+default_pool_size = 50
+min_pool_size = 5
+reserve_pool_size = 20
 
-```bash
-# Enable debug logging
-export BLACKLAKE_LOG_LEVEL=DEBUG
-blacklake server
-
-# Check debug logs
-tail -f /var/log/blacklake/server.log
+# Optimize timeouts
+server_idle_timeout = 60
+query_timeout = 0
 ```
+
+## Best Practices
+
+### Monitoring Strategy
+- **Comprehensive Coverage**: Monitor all database components
+- **Proactive Alerting**: Set up alerts before issues occur
+- **Performance Baselines**: Establish normal performance baselines
+- **Regular Reviews**: Review metrics and adjust thresholds
+
+### Alert Management
+- **Severity Levels**: Define clear severity levels
+- **Escalation Procedures**: Define escalation paths
+- **Runbook Integration**: Link alerts to runbooks
+- **False Positive Reduction**: Tune alert thresholds
+
+### Documentation
+- **Runbook Updates**: Keep runbooks current
+- **Incident Postmortems**: Document and learn from incidents
+- **Performance Reviews**: Regular performance analysis
+- **Capacity Planning**: Plan for growth
 
 ## Next Steps
 
-- **[Security](security.md)** - Security monitoring
-- **[Docker Compose](docker-compose.md)** - Monitoring setup
-- **[Architecture](../architecture/overview.md)** - System overview
+- **[PostgreSQL HA](postgres-ha.md)** - High availability setup
+- **[Connection Pooling](pooling.md)** - PgBouncer configuration
+- **[Backups](backups.md)** - Backup and recovery procedures

@@ -1,0 +1,73 @@
+scope: blacklake
+name: pg1
+
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: patroni-pg1:8008
+
+etcd:
+  host: etcd:2379
+
+postgresql:
+  use_pg_rewind: true
+  use_slots: true
+  parameters:
+    wal_level: replica
+    max_wal_senders: 20
+    max_replication_slots: 20
+    hot_standby: on
+    archive_mode: on
+    archive_timeout: 60s
+    archive_command: 'pgbackrest --stanza=blacklake archive-push %p'
+    shared_buffers: 1GB
+    max_connections: 200
+    shared_preload_libraries: 'pg_stat_statements'
+    statement_timeout: 30s
+    idle_in_transaction_session_timeout: 30s
+    lock_timeout: 5s
+    log_min_duration_statement: 1000
+    log_checkpoints: on
+    log_connections: on
+    log_disconnections: on
+    log_lock_waits: on
+    log_temp_files: 0
+    log_autovacuum_min_duration: 0
+    log_line_prefix: '%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '
+    log_statement: 'ddl'
+    log_replication_commands: on
+    log_hostname: on
+    log_timezone: UTC
+    timezone: UTC
+    default_text_search_config: 'pg_catalog.english'
+    shared_preload_libraries: 'pg_stat_statements'
+    track_activity_query_size: 2048
+    track_counts: on
+    track_io_timing: on
+    track_functions: all
+    pg_stat_statements.max: 10000
+    pg_stat_statements.track: all
+  pg_hba:
+    - hostssl all all 0.0.0.0/0 scram-sha-256
+    - host all all 0.0.0.0/0 scram-sha-256
+    - local all postgres peer
+    - local all all peer
+  authentication:
+    superuser:
+      username: postgres
+      password: ${POSTGRES_SUPERUSER_PASSWORD}
+    replication:
+      username: repl
+      password: ${POSTGRES_REPL_PASSWORD}
+  create_replica_methods:
+    - basebackup
+  initdb:
+    - encoding: UTF8
+    - locale: C
+    - data-checksums
+
+synchronous_mode: true
+synchronous_mode_strict: false
+maximum_lag_on_failover: 16777216
+ttl: 30
+loop_wait: 10
+retry_timeout: 10

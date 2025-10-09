@@ -1,0 +1,61 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Node exporter for system metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 15s
+
+  # PostgreSQL exporter
+  - job_name: 'postgres-exporter'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 10s
+    metrics_path: '/metrics'
+
+  # PgBouncer exporter
+  - job_name: 'pgbouncer-exporter'
+    static_configs:
+      - targets: ['pgbouncer-exporter:9128']
+    scrape_interval: 10s
+    metrics_path: '/metrics'
+
+  # HAProxy metrics
+  - job_name: 'haproxy'
+    static_configs:
+      - targets: ['haproxy:8404']
+    scrape_interval: 10s
+    metrics_path: '/stats;csv'
+
+  # Blacklake application
+  - job_name: 'blacklake-app'
+    static_configs:
+      - targets: ['blacklake-app:8000']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  # Patroni cluster health
+  - job_name: 'patroni'
+    static_configs:
+      - targets:
+          - 'patroni-pg0:8008'
+          - 'patroni-pg1:8008'
+    scrape_interval: 10s
+    metrics_path: '/metrics'
