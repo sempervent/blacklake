@@ -1,12 +1,32 @@
 """FastAPI application for blacklake server."""
 
+from typing import TYPE_CHECKING, Any
 
-from fastapi import Depends, FastAPI, HTTPException
+if TYPE_CHECKING:
+    from fastapi import Depends, FastAPI, HTTPException  # type: ignore[import-not-found]
+    from sqlalchemy.orm import Session  # type: ignore[import-not-found]
+else:
+    try:
+        from fastapi import Depends, FastAPI, HTTPException
+        from sqlalchemy.orm import Session
+    except ImportError:
+        # Optional dependencies
+        class FastAPI:  # type: ignore[no-redef]
+            """Dummy FastAPI for when fastapi is not installed."""
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                pass
+        class HTTPException(Exception):  # type: ignore[no-redef]  # noqa: N818
+            """Dummy HTTPException."""
+            pass
+        def Depends(*args: Any, **kwargs: Any) -> Any:  # type: ignore[misc]  # noqa: N802
+            """Dummy Depends."""
+            return None
+        Session = Any  # type: ignore[misc, assignment]
+
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
 
 from blacklake import __version__
-from blacklake.config import load_config
+from blacklake.config import BlacklakeConfig, load_config
 from blacklake.server.database import get_db
 from blacklake.server.models import Commit, Repository
 
@@ -54,7 +74,7 @@ class CommitResponse(BaseModel):
 
 
 # Dependency to get config
-def get_config():
+def get_config() -> BlacklakeConfig:
     """Get application configuration."""
     config = load_config()
     if not config or not config.postgres:
@@ -63,7 +83,7 @@ def get_config():
 
 
 @app.get("/")
-async def root():
+async def root() -> dict[str, str]:
     """Root endpoint."""
     return {
         "name": "Blacklake API",
@@ -73,7 +93,7 @@ async def root():
 
 
 @app.get("/health")
-async def health():
+async def health() -> dict[str, str]:
     """Health check endpoint."""
     return {"status": "healthy"}
 
@@ -81,8 +101,8 @@ async def health():
 @app.post("/repositories", response_model=RepositoryResponse)
 async def create_repository(
     repo: RepositoryCreate,
-    db: Session = Depends(lambda: next(get_db(get_config().postgres)))
-):
+    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+) -> Any:
     """Create a new repository."""
     db_repo = Repository(name=repo.name, description=repo.description)
     db.add(db_repo)
@@ -93,8 +113,8 @@ async def create_repository(
 
 @app.get("/repositories", response_model=list[RepositoryResponse])
 async def list_repositories(
-    db: Session = Depends(lambda: next(get_db(get_config().postgres)))
-):
+    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+) -> Any:
     """List all repositories."""
     return db.query(Repository).all()
 
@@ -102,8 +122,8 @@ async def list_repositories(
 @app.get("/repositories/{repo_id}", response_model=RepositoryResponse)
 async def get_repository(
     repo_id: int,
-    db: Session = Depends(lambda: next(get_db(get_config().postgres)))
-):
+    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+) -> Any:
     """Get a repository by ID."""
     repo = db.query(Repository).filter(Repository.id == repo_id).first()
     if not repo:
@@ -114,8 +134,8 @@ async def get_repository(
 @app.post("/commits", response_model=CommitResponse)
 async def create_commit(
     commit: CommitCreate,
-    db: Session = Depends(lambda: next(get_db(get_config().postgres)))
-):
+    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+) -> Any:
     """Create a new commit."""
     import hashlib
     from datetime import datetime
@@ -140,8 +160,8 @@ async def create_commit(
 @app.get("/commits", response_model=list[CommitResponse])
 async def list_commits(
     repository_id: int | None = None,
-    db: Session = Depends(lambda: next(get_db(get_config().postgres)))
-):
+    db: Any = Depends(lambda: next(get_db(get_config().postgres)))  # type: ignore[arg-type]
+) -> Any:
     """List commits, optionally filtered by repository."""
     query = db.query(Commit)
     if repository_id:
@@ -150,5 +170,8 @@ async def list_commits(
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    try:
+        import uvicorn  # type: ignore[import-not-found]
+        uvicorn.run(app, host="0.0.0.0", port=8000)
+    except ImportError:
+        print("uvicorn not installed. Install with: pip install 'blacklake[server]'")

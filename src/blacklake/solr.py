@@ -1,8 +1,15 @@
 """Solr integration for indexing and searching."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pysolr
+if TYPE_CHECKING:
+    import pysolr  # type: ignore[import-not-found]
+else:
+    try:
+        import pysolr
+    except ImportError:
+        # Optional dependency
+        pysolr = None  # type: ignore[assignment]
 
 from blacklake.config import SolrConfig
 
@@ -12,6 +19,10 @@ class SolrIndex:
 
     def __init__(self, config: SolrConfig) -> None:
         """Initialize Solr connection."""
+        if pysolr is None:
+            raise ImportError(
+                "pysolr is not installed. Install with: pip install 'blacklake[server]'"
+            )
         self.config = config
         self.solr = pysolr.Solr(
             f"{config.url}/{config.collection}",

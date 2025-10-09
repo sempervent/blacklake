@@ -1,9 +1,33 @@
 """Database models for blacklake server."""
 
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+if TYPE_CHECKING:
+    from sqlalchemy import DateTime, ForeignKey, String, Text  # type: ignore[import-not-found]
+    from sqlalchemy.orm import (  # type: ignore[import-not-found]
+        DeclarativeBase,
+        Mapped,
+        mapped_column,
+        relationship,
+    )
+else:
+    try:
+        from sqlalchemy import DateTime, ForeignKey, String, Text
+        from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+    except ImportError:
+        # Optional dependency - create dummy base
+        class DeclarativeBase:  # type: ignore[no-redef]
+            """Dummy base for when SQLAlchemy is not installed."""
+            pass
+        Mapped = Any
+        def mapped_column(*args: Any, **kwargs: Any) -> Any:  # type: ignore[misc]
+            """Dummy mapped_column."""
+            return None
+        def relationship(*args: Any, **kwargs: Any) -> Any:  # type: ignore[misc]
+            """Dummy relationship."""
+            return None
+        String = Text = DateTime = ForeignKey = None  # type: ignore[assignment]
 
 
 class Base(DeclarativeBase):
