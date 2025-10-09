@@ -1,10 +1,8 @@
 site_name: Blacklake
 site_description: A git-like data storage and retrieval system for vendor-agnostic S3/object stores
-site_author: Joshua Grant
 site_url: https://sempervent.github.io/blacklake
-
-repo_name: sempervent/blacklake
 repo_url: https://github.com/sempervent/blacklake
+repo_name: sempervent/blacklake
 edit_uri: edit/main/docs/
 
 theme:
@@ -25,31 +23,17 @@ theme:
   features:
     - navigation.tabs
     - navigation.sections
+    - navigation.expand
+    - navigation.path
     - navigation.top
-    - search.suggest
     - search.highlight
-    - content.tabs.link
-    - content.code.annotation
+    - search.share
     - content.code.copy
-
-nav:
-  - Home: index.md
-  - Getting Started:
-    - Installation: getting-started/installation.md
-    - Quick Start: getting-started/quickstart.md
-    - Configuration: getting-started/configuration.md
-  - CLI Reference:
-    - Overview: cli/overview.md
-    - Commands: cli/commands.md
-  - Server:
-    - Overview: server/overview.md
-    - API Reference: server/api.md
-    - Database: server/database.md
-  - Architecture:
-    - Overview: architecture/overview.md
-    - Storage: architecture/storage.md
-    - Search: architecture/search.md
-  - API Reference: reference/
+    - content.code.annotate
+    - mermaid
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
 
 plugins:
   - search
@@ -58,24 +42,104 @@ plugins:
         python:
           paths: [src]
           options:
+            docstring_style: google
             show_source: true
             show_root_heading: true
-            show_root_full_path: false
+            show_root_toc_entry: false
+            show_signature_annotations: true
+            separate_signature: true
+            heading_level: 2
+            merge_init_into_class: true
+  - gen-files:
+      scripts:
+        - scripts/docs/gen_cli_docs.py
+        - scripts/docs/export_openapi.py
+  - git-revision-date-localized:
+      enable_creation_date: true
+      enable_modification_date: true
+  - minify:
+      minify_html: true
+      minify_js: true
+      minify_css: true
+  - redirects:
+      redirect_maps:
+        "cli.md": "cli/index.md"
+        "api.md": "server/api.md"
 
 markdown_extensions:
-  - pymdownx.highlight:
-      anchor_linenums: true
-  - pymdownx.inlinehilite
-  - pymdownx.snippets
-  - pymdownx.superfences
   - admonition
   - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
   - attr_list
+  - def_list
+  - footnotes
   - md_in_html
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - CLI: cli/index.md
+  - Server:
+    - Overview: server/index.md
+    - API: server/api.md
+    - Database: server/database.md
+  - Metadata:
+    - Model: metadata/model.md
+    - JSON-LD: metadata/jsonld.md
+    - SHACL: metadata/shacl.md
+    - Ontology: metadata/ontology.md
+  - Search:
+    - Solr: search/solr.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - DAG: architecture/dag.md
+  - Operations:
+    - Docker Compose: ops/docker-compose.md
+    - Security: ops/security.md
+    - Observability: ops/observability.md
+  - Tutorials:
+    - Ingest Dataset: tutorials/ingest-dataset.md
+    - Branch and Merge: tutorials/branch-and-merge.md
+  - Reference:
+    - Environment: reference/env.md
+    - Configuration: reference/config.md
+  - Community:
+    - Contributing: community/contributing.md
+    - Code of Conduct: community/code_of_conduct.md
+    - Roadmap: community/roadmap.md
+    - FAQ: community/faq.md
+    - Glossary: community/glossary.md
+  - Changelog: changelog.md
 
 extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sempervent/blacklake
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/blacklake/
+  version:
+    provider: mike
+    default: latest

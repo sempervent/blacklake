@@ -1,136 +1,351 @@
 # Architecture Overview
 
-Blacklake is designed as a modular system with multiple components that can be used independently or together.
+Blacklake's architecture is designed for scalability, interoperability, and semantic data management.
 
-## Core Components
+## System Components
 
-### CLI (Command Line Interface)
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        CLI[CLI Interface]
+        API[REST API]
+        WEB[Web Interface]
+    end
 
-The CLI provides Git-like commands for interacting with object storage:
+    subgraph "Application Layer"
+        SERVER[FastAPI Server]
+        METADATA[Metadata Manager]
+        VALIDATION[SHACL Validator]
+    end
 
-- Built with Click
-- Supports init, add, commit, push, pull, status, log
-- Search and indexing commands
-- Configuration-driven
+    subgraph "Storage Layer"
+        S3[S3/Object Store]
+        PG[(PostgreSQL)]
+        SOLR[(Solr)]
+    end
 
-### Storage Layer
+    subgraph "Repository Layer"
+        BL[.bl Directory]
+        OBJ[Objects]
+        REFS[References]
+        META[Metadata]
+    end
 
-Vendor-agnostic S3/object storage interface:
+    CLI --> SERVER
+    API --> SERVER
+    WEB --> SERVER
 
-- Works with AWS S3, MinIO, DigitalOcean Spaces, etc.
-- Uses boto3 for S3 compatibility
-- Upload, download, list, delete operations
-- Content-addressable storage
+    SERVER --> METADATA
+    SERVER --> VALIDATION
+    SERVER --> S3
+    SERVER --> PG
+    SERVER --> SOLR
 
-### Search Layer (Solr)
+    METADATA --> BL
+    VALIDATION --> BL
 
-Apache Solr integration for full-text search:
-
-- Index documents for fast searching
-- Query capabilities
-- Optional component
-- Configurable collection name
-
-### Server (FastAPI + PostgreSQL)
-
-Optional REST API for advanced use cases:
-
-- FastAPI for high-performance API
-- PostgreSQL for metadata storage
-- Repository, commit, and object management
-- OpenAPI documentation
-
-## Architecture Diagram
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Blacklake CLI                         │
-│                     (Click Interface)                        │
-└────────────┬──────────────────────────────────┬─────────────┘
-             │                                  │
-             ▼                                  ▼
-┌────────────────────────┐          ┌──────────────────────┐
-│   Configuration Layer   │          │   Server (FastAPI)   │
-│     (YAML Config)      │          │    PostgreSQL DB     │
-└────────────┬───────────┘          └──────────┬───────────┘
-             │                                  │
-             ▼                                  ▼
-┌────────────────────────┐          ┌──────────────────────┐
-│    Storage Layer       │          │   Search Layer       │
-│  (S3/Object Store)     │          │   (Apache Solr)      │
-└────────────────────────┘          └──────────────────────┘
+    BL --> OBJ
+    BL --> REFS
+    BL --> META
 ```
 
 ## Data Flow
 
-### Write Operations (Push)
+### 1. Object Storage Flow
 
-1. User runs `blacklake add <files>`
-2. Files are staged locally
-3. User runs `blacklake commit -m "message"`
-4. Commit is created with metadata
-5. User runs `blacklake push`
-6. Files are uploaded to S3
-7. Metadata is optionally stored in PostgreSQL
-8. Content is optionally indexed in Solr
+```mermaid
+sequenceDiagram
+    participant C as CLI
+    participant S as Server
+    participant M as Metadata
+    participant S3 as S3 Storage
+    participant P as PostgreSQL
+    participant Solr as Solr
 
-### Read Operations (Pull)
+    C->>S: Add object with metadata
+    S->>M: Create metadata JSON-LD
+    M->>M: Validate with SHACL
+    S->>S3: Store object content
+    S->>P: Store metadata
+    S->>Solr: Index for search
+    S->>C: Return success
+```
 
-1. User runs `blacklake pull`
-2. System queries S3 for available objects
-3. Files are downloaded to local directory
-4. Metadata is updated
+### 2. Search Flow
 
-### Search Operations
+```mermaid
+sequenceDiagram
+    participant C as CLI
+    participant S as Server
+    participant P as PostgreSQL
+    participant Solr as Solr
 
-1. User runs `blacklake search "query"`
-2. Query is sent to Solr
-3. Results are retrieved and displayed
-4. User can access files via S3
+    C->>S: Search query
+    S->>Solr: Query index
+    Solr->>S: Return results
+    S->>P: Get metadata
+    P->>S: Return metadata
+    S->>C: Return results with metadata
+```
 
-## Design Principles
+## Repository Structure
 
-### Modularity
+### .bl Directory Layout
 
-Each component can be used independently:
-- Use just the CLI for simple storage needs
-- Add Solr for search capabilities
-- Add server for team collaboration
+```
+.bl/
+├── HEAD                    # Current branch reference
+├── config.yml             # Repository configuration
+├── refs/
+│   ├── heads/            # Branch references
+│   └── remotes/          # Remote references
+├── objects/              # Content-addressable objects
+│   └── <sha256>.jsonld   # Object metadata
+├── commits/              # Commit metadata
+│   └── <commit-id>.jsonld
+├── contexts/             # JSON-LD contexts
+│   └── blacklake.context.jsonld
+├── ontologies/           # OWL ontologies
+│   ├── blacklake.owl.ttl
+│   └── object.shape.ttl
+└── agents/               # FOAF agents
+    └── people.jsonld
+```
 
-### Vendor-Agnostic
+## Object Model
 
-Works with any S3-compatible storage:
-- AWS S3
-- MinIO
-- DigitalOcean Spaces
-- Backblaze B2
-- Wasabi
-- Custom S3 implementations
+### Content-Addressable Storage
 
-### Git-Inspired
+```mermaid
+graph LR
+    CONTENT[File Content] --> HASH[SHA-256 Hash]
+    HASH --> OBJ[Object Store]
+    HASH --> META[Metadata]
+    META --> JSONLD[JSON-LD]
+    JSONLD --> VALIDATE[SHACL Validation]
+    VALIDATE --> STORE[Store in PostgreSQL]
+```
 
-Familiar interface for developers:
-- Similar commands (init, add, commit, push, pull)
-- Version control concepts
-- Distributed workflow
+### Object Types
 
-### Flexible Configuration
+| Type | Description | Storage |
+|------|-------------|---------|
+| **Blob** | File content | S3/Object Store |
+| **Tree** | Directory structure | S3/Object Store |
+| **Commit** | Version snapshot | S3/Object Store |
+| **Tag** | Named reference | S3/Object Store |
+| **Metadata** | Semantic metadata | PostgreSQL + JSON-LD |
 
-YAML-based configuration:
-- Easy to read and edit
-- Environment-specific configs
-- Optional components
+## Metadata Architecture
 
-## Scalability
+### JSON-LD Processing
 
-- **Storage**: Unlimited scalability through S3
-- **Search**: Solr can be scaled horizontally
-- **Server**: FastAPI supports async for high concurrency
-- **Database**: PostgreSQL supports replication and partitioning
+```mermaid
+graph TD
+    INPUT[Raw Metadata] --> CONTEXT[Apply Context]
+    CONTEXT --> EXPAND[Expand JSON-LD]
+    EXPAND --> VALIDATE[SHACL Validation]
+    VALIDATE --> COMPACT[Compact JSON-LD]
+    COMPACT --> STORE[Store in Database]
+    STORE --> INDEX[Index in Solr]
+```
 
-## Security
+### Semantic Standards
 
-- S3 access control via IAM or access keys
-- HTTPS for data in transit
-- Database credentials management
-- Optional encryption at rest in S3
+| Standard | Purpose | Usage |
+|----------|--------|-------|
+| **Dublin Core** | Core metadata properties | Object descriptions |
+| **FOAF** | People and organizations | Creator information |
+| **OWL** | Ontology definitions | Semantic relationships |
+| **SHACL** | Data validation | Metadata quality |
+| **JSON-LD** | Web serialization | API responses |
+
+## Database Schema
+
+### Core Tables
+
+```sql
+-- Repositories
+CREATE TABLE repositories (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Objects
+CREATE TABLE bl_objects (
+  id TEXT PRIMARY KEY,
+  sha256 TEXT NOT NULL,
+  mime TEXT,
+  size BIGINT,
+  title TEXT,
+  description TEXT,
+  creator_urn TEXT,
+  created TIMESTAMPTZ,
+  jsonld JSONB NOT NULL
+);
+
+-- Commits
+CREATE TABLE bl_commits (
+  id TEXT PRIMARY KEY,
+  title TEXT,
+  created TIMESTAMPTZ,
+  creator_urn TEXT,
+  jsonld JSONB NOT NULL
+);
+
+-- Agents
+CREATE TABLE bl_agents (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT,
+  homepage TEXT,
+  jsonld JSONB NOT NULL,
+  created TIMESTAMPTZ NOT NULL
+);
+```
+
+### Indexes
+
+```sql
+-- GIN indexes for JSONB
+CREATE INDEX bl_objects_jsonld_gin ON bl_objects USING gin (jsonld);
+CREATE INDEX bl_commits_jsonld_gin ON bl_commits USING gin (jsonld);
+CREATE INDEX bl_agents_jsonld_gin ON bl_agents USING gin (jsonld);
+
+-- B-tree indexes for common queries
+CREATE INDEX bl_objects_sha256_idx ON bl_objects (sha256);
+CREATE INDEX bl_objects_creator_idx ON bl_objects (creator_urn);
+CREATE INDEX bl_objects_created_idx ON bl_objects (created);
+```
+
+## Search Architecture
+
+### Solr Schema
+
+```xml
+<field name="id" type="string" indexed="true" stored="true"/>
+<field name="title_t" type="text_general" indexed="true" stored="true"/>
+<field name="description_t" type="text_general" indexed="true" stored="true"/>
+<field name="creator_s" type="string" indexed="true" stored="true"/>
+<field name="keyword_ss" type="string" indexed="true" stored="true" multiValued="true"/>
+<field name="created_dt" type="date" indexed="true" stored="true"/>
+<field name="mime_s" type="string" indexed="true" stored="true"/>
+<field name="size_l" type="long" indexed="true" stored="true"/>
+```
+
+### Search Flow
+
+```mermaid
+graph TD
+    QUERY[Search Query] --> PARSE[Parse Query]
+    PARSE --> SOLR[Query Solr]
+    SOLR --> RESULTS[Search Results]
+    RESULTS --> METADATA[Get Metadata]
+    METADATA --> FORMAT[Format Response]
+    FORMAT --> RETURN[Return Results]
+```
+
+## Security Architecture
+
+### Authentication
+
+```mermaid
+graph TD
+    REQUEST[API Request] --> AUTH{Authenticated?}
+    AUTH -->|No| JWT[Generate JWT]
+    AUTH -->|Yes| VALIDATE[Validate Token]
+    JWT --> VALIDATE
+    VALIDATE --> ALLOW[Allow Request]
+    VALIDATE --> DENY[Deny Request]
+```
+
+### Data Protection
+
+| Layer | Protection | Implementation |
+|-------|------------|----------------|
+| **Transport** | TLS/SSL | HTTPS endpoints |
+| **Storage** | Encryption at rest | S3 KMS, database encryption |
+| **Access** | IAM policies | S3 bucket policies |
+| **Metadata** | SHACL validation | Data quality enforcement |
+
+## Scalability Considerations
+
+### Horizontal Scaling
+
+```mermaid
+graph TB
+    subgraph "Load Balancer"
+        LB[Load Balancer]
+    end
+
+    subgraph "API Servers"
+        API1[API Server 1]
+        API2[API Server 2]
+        API3[API Server 3]
+    end
+
+    subgraph "Database Cluster"
+        PG1[PostgreSQL Primary]
+        PG2[PostgreSQL Replica]
+    end
+
+    subgraph "Search Cluster"
+        SOLR1[Solr Node 1]
+        SOLR2[Solr Node 2]
+    end
+
+    LB --> API1
+    LB --> API2
+    LB --> API3
+
+    API1 --> PG1
+    API2 --> PG1
+    API3 --> PG1
+
+    API1 --> SOLR1
+    API2 --> SOLR2
+    API3 --> SOLR1
+```
+
+### Performance Optimization
+
+| Component | Optimization | Benefit |
+|-----------|--------------|---------|
+| **Database** | Connection pooling | Reduced latency |
+| **Search** | Caching | Faster queries |
+| **Storage** | CDN integration | Global access |
+| **API** | Async processing | Higher throughput |
+
+## Monitoring and Observability
+
+### Health Checks
+
+```mermaid
+graph TD
+    HEALTH[Health Check] --> S3[S3 Connection]
+    HEALTH --> PG[Database Connection]
+    HEALTH --> SOLR[Solr Connection]
+
+    S3 --> STATUS[Overall Status]
+    PG --> STATUS
+    SOLR --> STATUS
+```
+
+### Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `requests_total` | Counter | Total API requests |
+| `request_duration` | Histogram | Request latency |
+| `objects_stored` | Counter | Objects stored |
+| `search_queries` | Counter | Search queries executed |
+| `metadata_validations` | Counter | SHACL validations |
+
+## Next Steps
+
+- **[DAG](dag.md)** - Commit graph and object relationships
+- **[Server API](server/api.md)** - REST API documentation
+- **[Operations](ops/docker-compose.md)** - Deployment and operations
