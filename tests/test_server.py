@@ -12,6 +12,7 @@ except ImportError:
     FASTAPI_AVAILABLE = False
 
 
+@pytest.mark.unit
 @pytest.mark.skipif(not FASTAPI_AVAILABLE, reason="FastAPI not installed")
 def test_root() -> None:
     """Test root endpoint."""
@@ -23,6 +24,7 @@ def test_root() -> None:
     assert "version" in data
 
 
+@pytest.mark.unit
 @pytest.mark.skipif(not FASTAPI_AVAILABLE, reason="FastAPI not installed")
 def test_health() -> None:
     """Test health endpoint."""

@@ -1,10 +1,12 @@
 """Tests for CLI module."""
 
+import pytest
 from click.testing import CliRunner
 
 from blacklake.cli import cli
 
 
+@pytest.mark.unit
 def test_cli_version() -> None:
     """Test CLI version command."""
     runner = CliRunner()
@@ -21,6 +23,7 @@ def test_cli_help() -> None:
     assert "blacklake" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_init_command() -> None:
     """Test init command."""
     runner = CliRunner()
@@ -39,6 +42,7 @@ def test_init_command() -> None:
     assert "Initialized" in result.output or "already initialized" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_status_command() -> None:
     """Test status command."""
     runner = CliRunner()
@@ -47,6 +51,7 @@ def test_status_command() -> None:
     assert "branch" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_add_command_no_files() -> None:
     """Test add command with no files."""
     runner = CliRunner()
@@ -55,6 +60,7 @@ def test_add_command_no_files() -> None:
     assert "files" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_commit_command() -> None:
     """Test commit command."""
     runner = CliRunner()
@@ -63,6 +69,7 @@ def test_commit_command() -> None:
     assert "committed" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_push_command() -> None:
     """Test push command."""
     runner = CliRunner()
@@ -71,6 +78,7 @@ def test_push_command() -> None:
     assert "pushed" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_pull_command() -> None:
     """Test pull command."""
     runner = CliRunner()
@@ -79,6 +87,7 @@ def test_pull_command() -> None:
     assert "pulled" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_log_command() -> None:
     """Test log command."""
     runner = CliRunner()
@@ -87,6 +96,7 @@ def test_log_command() -> None:
     assert "commit" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_search_command() -> None:
     """Test search command."""
     runner = CliRunner()
@@ -95,6 +105,7 @@ def test_search_command() -> None:
     assert "searching" in result.output.lower()
 
 
+@pytest.mark.unit
 def test_index_command() -> None:
     """Test index command."""
     runner = CliRunner()

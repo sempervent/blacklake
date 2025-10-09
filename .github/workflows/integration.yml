@@ -1,0 +1,47 @@
+name: Integration Tests
+
+on:
+  workflow_dispatch:  # Manual trigger only
+  schedule:
+    - cron: '0 2 * * 1'  # Weekly on Monday at 2 AM
+
+jobs:
+  integration-test:
+    name: Integration Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install uv
+          uv pip install --system -e ".[dev,server]"
+
+      - name: Start services with docker compose
+        run: |
+          docker compose up -d
+          # Wait for services to be ready
+          timeout 60 bash -c 'until docker compose ps | grep -q "healthy"; do sleep 2; done'
+
+      - name: Run integration tests
+        run: |
+          # Set environment variables for integration tests
+          export DATABASE_URL="postgresql://blacklake:blacklake@localhost:5432/blacklake"
+          export SOLR_URL="http://localhost:8983/solr/blacklake"
+          export S3_ENDPOINT="http://localhost:9000"
+          export S3_BUCKET="blacklake-test"
+          export S3_ACCESS_KEY="minioadmin"
+          export S3_SECRET_KEY="minioadmin"
+
+          # Run integration tests
+          pytest tests/integration/ -v --timeout=300
+
+      - name: Stop services
+        if: always()
+        run: docker-compose down -v

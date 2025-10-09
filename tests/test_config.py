@@ -3,6 +3,8 @@
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from blacklake.config import (
     BlacklakeConfig,
     PostgresConfig,
@@ -11,6 +13,7 @@ from blacklake.config import (
 )
 
 
+@pytest.mark.unit
 def test_s3_config() -> None:
     """Test S3Config model."""
     config = S3Config(
@@ -23,6 +26,7 @@ def test_s3_config() -> None:
     assert config.region == "us-east-1"
 
 
+@pytest.mark.unit
 def test_solr_config() -> None:
     """Test SolrConfig model."""
     config = SolrConfig(
@@ -33,6 +37,7 @@ def test_solr_config() -> None:
     assert config.collection == "blacklake"
 
 
+@pytest.mark.unit
 def test_postgres_config() -> None:
     """Test PostgresConfig model."""
     config = PostgresConfig(
@@ -48,6 +53,7 @@ def test_postgres_config() -> None:
     assert "user:pass" in config.connection_string
 
 
+@pytest.mark.unit
 def test_blacklake_config() -> None:
     """Test BlacklakeConfig model."""
     config = BlacklakeConfig(
@@ -61,6 +67,7 @@ def test_blacklake_config() -> None:
     assert config.postgres is None
 
 
+@pytest.mark.unit
 def test_blacklake_config_load_save() -> None:
     """Test loading and saving configuration."""
     with tempfile.TemporaryDirectory() as tmpdir:
