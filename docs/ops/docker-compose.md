@@ -549,4 +549,4 @@ spec:
 
 - **[Security](security.md)** - Production security guidelines
 - **[Observability](observability.md)** - Monitoring and logging
-- **[Server API](server/api.md)** - API documentation
+- **[Server API](../server/api.md)** - API documentation

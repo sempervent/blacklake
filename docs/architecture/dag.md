@@ -331,5 +331,5 @@ blacklake commit -m "Add data directory"
 ## Next Steps
 
 - **[Architecture Overview](overview.md)** - System architecture
-- **[CLI Reference](cli/index.md)** - Command documentation
-- **[Metadata Model](metadata/model.md)** - Semantic metadata
+- **[CLI Reference](../cli/index.md)** - Command documentation
+- **[Metadata Model](../metadata/model.md)** - Semantic metadata

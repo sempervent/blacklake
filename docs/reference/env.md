@@ -113,5 +113,5 @@ ENABLE_SSL=true
 ## Next Steps
 
 - **[Configuration](config.md)** - Configuration file reference
-- **[Server API](server/api.md)** - REST API documentation
-- **[CLI Reference](cli/index.md)** - Command documentation
+- **[Server API](../server/api.md)** - REST API documentation
+- **[CLI Reference](../cli/index.md)** - Command documentation

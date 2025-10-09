@@ -265,5 +265,5 @@ curl http://localhost:9000/minio/health/live
 ## Next Steps
 
 - **[Branch and Merge](branch-and-merge.md)** - Multi-branch data workflows
-- **[Metadata Model](metadata/model.md)** - Understanding semantic metadata
-- **[CLI Reference](cli/index.md)** - Complete command documentation
+- **[Metadata Model](../metadata/model.md)** - Understanding semantic metadata
+- **[CLI Reference](../cli/index.md)** - Complete command documentation

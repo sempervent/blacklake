@@ -189,6 +189,6 @@ blacklake index --clear --all
 
 ## Next Steps
 
-- **[Server API](server/api.md)** - REST API documentation
-- **[Architecture](architecture/overview.md)** - System overview
-- **[CLI Reference](cli/index.md)** - Command documentation
+- **[Server API](../server/api.md)** - REST API documentation
+- **[Architecture](../architecture/overview.md)** - System overview
+- **[CLI Reference](../cli/index.md)** - Command documentation

@@ -412,4 +412,4 @@ BLACKLAKE_LOG_LEVEL=DEBUG blacklake server
 
 - **[API Reference](api.md)** - Complete API documentation
 - **[Database](database.md)** - Database schema and migrations
-- **[Docker Compose](ops/docker-compose.md)** - Local development setup
+- **[Docker Compose](../ops/docker-compose.md)** - Local development setup

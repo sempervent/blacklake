@@ -227,4 +227,4 @@ secrets:
 
 - **[Observability](observability.md)** - Monitoring and logging
 - **[Docker Compose](docker-compose.md)** - Secure deployment
-- **[API Reference](server/api.md)** - Secure API usage
+- **[API Reference](../server/api.md)** - Secure API usage

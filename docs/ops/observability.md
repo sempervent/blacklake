@@ -438,4 +438,4 @@ tail -f /var/log/blacklake/server.log
 
 - **[Security](security.md)** - Security monitoring
 - **[Docker Compose](docker-compose.md)** - Monitoring setup
-- **[Architecture](architecture/overview.md)** - System overview
+- **[Architecture](../architecture/overview.md)** - System overview

@@ -235,5 +235,5 @@ blacklake config test-solr
 ## Next Steps
 
 - **[Environment Variables](env.md)** - Environment variable reference
-- **[Server API](server/api.md)** - REST API documentation
-- **[CLI Reference](cli/index.md)** - Command documentation
+- **[Server API](../server/api.md)** - REST API documentation
+- **[CLI Reference](../cli/index.md)** - Command documentation

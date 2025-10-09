@@ -115,5 +115,5 @@ blacklake log --graph --oneline
 ## Next Steps
 
 - **[Ingest Dataset](ingest-dataset.md)** - Basic data ingestion
-- **[CLI Reference](cli/index.md)** - Complete command documentation
-- **[Architecture](architecture/overview.md)** - System overview
+- **[CLI Reference](../cli/index.md)** - Complete command documentation
+- **[Architecture](../architecture/overview.md)** - System overview

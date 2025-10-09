@@ -347,5 +347,5 @@ graph TD
 ## Next Steps
 
 - **[DAG](dag.md)** - Commit graph and object relationships
-- **[Server API](server/api.md)** - REST API documentation
-- **[Operations](ops/docker-compose.md)** - Deployment and operations
+- **[Server API](../server/api.md)** - REST API documentation
+- **[Operations](../ops/docker-compose.md)** - Deployment and operations
