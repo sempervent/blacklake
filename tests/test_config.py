@@ -1,13 +1,13 @@
 """Tests for configuration module."""
 
-from pathlib import Path
 import tempfile
-import yaml
+from pathlib import Path
+
 from blacklake.config import (
+    BlacklakeConfig,
+    PostgresConfig,
     S3Config,
     SolrConfig,
-    PostgresConfig,
-    BlacklakeConfig,
 )
 
 
@@ -65,7 +65,7 @@ def test_blacklake_config_load_save() -> None:
     """Test loading and saving configuration."""
     with tempfile.TemporaryDirectory() as tmpdir:
         config_path = Path(tmpdir) / "config.yaml"
-        
+
         # Create config
         config = BlacklakeConfig(
             s3=S3Config(
@@ -73,11 +73,11 @@ def test_blacklake_config_load_save() -> None:
                 bucket="test-bucket",
             )
         )
-        
+
         # Save config
         config.save(config_path)
         assert config_path.exists()
-        
+
         # Load config
         loaded = BlacklakeConfig.load(config_path)
         assert loaded.s3.bucket == "test-bucket"
