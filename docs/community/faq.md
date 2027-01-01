@@ -10,7 +10,7 @@ Frequently asked questions about Blacklake.
 
 ### How do I restore an old dataset version?
 
-Use content-addressed retrieval and commit history—see [Restore a dataset version](../tutorials/restore-dataset-version.md). That is different from [database backup restore](../ops/backups.md).
+Retrieve the bytes for a known SHA-256 from `.bl/objects/`—see [Restore a dataset version](../tutorials/restore-dataset-version.md). In 0.1.0, CLI `add` / `commit` / `log` do not persist dataset revisions. Content-hash restore is different from [database backup restore](../ops/backups.md).
 
 ### How is Blacklake different from Git?
 
@@ -52,7 +52,7 @@ When the optional server and Solr stack are running, indexing and search use Apa
 1. Install Blacklake: `uv add blacklake[server]`
 2. Initialize repository: `blacklake init`
 3. Add metadata: `blacklake meta add file.csv --title "My Data"`
-4. Commit changes: `blacklake commit -m "Add data"`
+4. Inspect the repo: `blacklake status` (`commit` prints success in 0.1.0 and does not yet persist a dataset revision)
 
 ### How do I add metadata to files?
 
@@ -66,11 +66,7 @@ blacklake meta add data.csv \
 
 ### How do I search my data?
 
-Use the `search` command:
-```bash
-blacklake search "sales data"
-blacklake search "2024 revenue"
-```
+CLI `blacklake search` is **not implemented** in 0.1.0; the command prints that search is unfinished. When the optional server and Solr stack are running, query Solr or the HTTP API instead—see [How does search work?](#how-does-search-work) and the [Solr guide](../search/solr.md).
 
 ## Troubleshooting
 

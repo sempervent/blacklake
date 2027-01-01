@@ -32,7 +32,7 @@ flowchart LR
 
 Follow the verified end-to-end example:
 
-**[Restore a dataset version](../tutorials/restore-dataset-version.md)** — initialize, ingest, commit, change, retrieve prior bytes, verify checksum.
+**[Restore a dataset version](../tutorials/restore-dataset-version.md)** — initialize, store v1 bytes by hash, change the working file, retrieve the prior bytes, verify checksum.
 
 ## Tested surface (0.1.0)
 
@@ -40,11 +40,12 @@ Verified locally for portfolio documentation:
 
 - Editable / wheel install exposes `blacklake` on `PATH`
 - `blacklake init`, `meta init`, `meta add`, `meta validate --all`
-- `add`, `commit`, `status`, `log`, `branch`, `checkout` (local refs)
-- Content store: `ObjectStore.retrieve_blob_content(sha256)`
+- `status`, `log`, `branch`, `checkout` (local refs; `log` after `init` shows the initial commit)
+- Content store: `ObjectStore.store_blob` / `retrieve_blob_content(sha256)`
 
 **Limitations (honest):**
 
+- `add` / `commit` print success in 0.1.0 and do **not** persist a new dataset revision
 - `push` / `pull` / `search` / `index` CLI commands are placeholders
 - Solr, HA Postgres, and pgBackRest are **documented ops paths**, not required for local versioning demos
 - S3 compatibility is exercised primarily via **MinIO** in development; other vendors are API-compatible in theory—test before production

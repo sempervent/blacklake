@@ -26,6 +26,9 @@ jobs:
       - name: Run ruff
         run: ruff check src/
 
+      - name: Run ruff F821 on metadata
+        run: ruff check --select F821 src/blacklake/metadata
+
   typecheck:
     name: Type Check
     runs-on: ubuntu-latest

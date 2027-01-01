@@ -15,7 +15,7 @@ Package: [`blacklake` on PyPI](https://pypi.org/project/blacklake/) (0.1.0). Ins
 Modern pipelines need **immutable dataset revisions** with **discoverable metadata**, not only raw files on object storage.
 
 1. **[Dataset versioning and semantic metadata](getting-started/dataset-versioning.md)** — concepts and tested 0.1.0 surface
-2. **[Restore a dataset version](tutorials/restore-dataset-version.md)** — synthetic workflow: init → ingest → commit → change → retrieve bytes → verify SHA-256
+2. **[Restore a dataset version](tutorials/restore-dataset-version.md)** — synthetic workflow: init → store v1 by hash → change file → retrieve bytes → verify SHA-256
 3. **[Quickstart](quickstart.md)** — local services optional; start with disposable `.bl/` storage
 
 !!! warning "Logical version restore ≠ database backup"
@@ -31,7 +31,7 @@ Modern pipelines need **immutable dataset revisions** with **discoverable metada
 
 | Area | Status |
 |------|--------|
-| Local repo `init`, refs, commits | Supported |
+| Local repo `init` and refs | Supported (`commit` CLI does not yet persist dataset revisions) |
 | `meta add` / `meta validate` | Supported |
 | Content-addressed `.bl/objects/` | Supported |
 | `push` / `pull` / CLI `search` | Stubs—see limitations in [restore tutorial](tutorials/restore-dataset-version.md) |

@@ -85,7 +85,9 @@ packages = ["src/blacklake"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# Metadata subsystem is pre-Wave2 lint debt; Wave 2 PR does not mass-reformat it.
+# Metadata subsystem still has inherited whitespace/import lint debt.
+# Full-tree ruff skips it so this PR does not mass-reformat ~800 issues.
+# CI still runs `ruff check --select F821 src/blacklake/metadata` so undefined names are not hidden.
 extend-exclude = ["src/blacklake/metadata"]
 
 [tool.ruff.lint]

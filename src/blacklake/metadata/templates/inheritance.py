@@ -8,32 +8,32 @@ import os
 
 class BLTomlLoader:
     """Loader for BL.toml configuration files."""
-    
+
     def load_for_path(self, file_path: Path) -> Optional[Dict[str, Any]]:
         """Load BL.toml configuration for a file path."""
         # Walk up the directory tree looking for BL.toml
         current_path = file_path.parent
-        
+
         while current_path != current_path.parent:  # Not at root
             bl_toml_path = current_path / "BL.toml"
             if bl_toml_path.exists():
-                return self._load_bl_toml(bl_toml_path)
+                return self._load_bl_toml(bl_toml_path, file_path)
             current_path = current_path.parent
-        
+
         return None
-    
-    def _load_bl_toml(self, bl_toml_path: Path) -> Dict[str, Any]:
+
+    def _load_bl_toml(self, bl_toml_path: Path, file_path: Path) -> Dict[str, Any]:
         """Load and parse a BL.toml file."""
         try:
             with open(bl_toml_path, 'r') as f:
                 config = toml.load(f)
-            
+
             # Extract metadata defaults
             metadata = {}
-            
+
             if "defaults" in config:
                 defaults = config["defaults"]
-                
+
                 # Map TOML fields to metadata fields
                 field_mapping = {
                     "license": "dcterms:license",
@@ -45,35 +45,35 @@ class BLTomlLoader:
                     "coverage": "dcterms:coverage",
                     "temporal": "dcterms:temporal",
                 }
-                
+
                 for toml_key, metadata_key in field_mapping.items():
                     if toml_key in defaults:
                         value = defaults[toml_key]
-                        
+
                         # Handle template variables
                         if isinstance(value, str):
                             value = self._expand_template_variables(value)
-                        
+
                         metadata[metadata_key] = value
-            
+
             # Apply file-specific overrides
             if "files" in config:
                 file_patterns = config["files"]
                 for pattern, overrides in file_patterns.items():
                     if self._matches_pattern(file_path, pattern):
                         metadata.update(overrides)
-            
+
             return metadata
-            
+
         except Exception as e:
             print(f"Warning: Failed to load BL.toml from {bl_toml_path}: {e}")
             return {}
-    
+
     def _expand_template_variables(self, value: str) -> str:
         """Expand template variables in a string."""
         # Get environment variables
         env_vars = dict(os.environ)
-        
+
         # Add some common template variables
         template_vars = {
             "ORG_UUID": os.getenv("BL_ORG_UUID", "urn:uuid:00000000-0000-0000-0000-000000000000"),
@@ -81,24 +81,24 @@ class BLTomlLoader:
             "USER_NAME": os.getenv("BL_USER_NAME", os.getenv("USER", "unknown")),
             "USER_EMAIL": os.getenv("BL_USER_EMAIL", os.getenv("EMAIL", "unknown@example.com")),
         }
-        
+
         # Expand variables
         for var_name, var_value in {**env_vars, **template_vars}.items():
             value = value.replace(f"{{{{{var_name}}}}}", var_value)
-        
+
         return value
-    
+
     def _matches_pattern(self, file_path: Path, pattern: str) -> bool:
         """Check if a file path matches a pattern."""
         import fnmatch
-        
+
         # Convert pattern to relative path
         if pattern.startswith("/"):
             pattern = pattern[1:]
-        
+
         # Check if file matches pattern
         return fnmatch.fnmatch(str(file_path), pattern)
-    
+
     def create_bl_toml_template(self, output_path: Path):
         """Create a template BL.toml file."""
         template_content = """# Blacklake Configuration
@@ -136,6 +136,6 @@ language = "en"
 # BL_USER_NAME=your-name
 # BL_USER_EMAIL=your-email@example.com
 """
-        
+
         with open(output_path, 'w') as f:
             f.write(template_content)
