@@ -38,6 +38,7 @@ Commands:
   branch          List, create, or delete branches.
   checkout        Checkout a branch or commit.
   commit          Commit staged changes.
+  daemon          Daemon commands for automatic metadata processing.
   index           Index data into Solr.
   init            Initialize a new blacklake repository.
   log             Show commit logs.
@@ -50,6 +51,7 @@ Commands:
   search          Search for data using Solr.
   status          Show the working tree status.
   tag             Create a tag.
+  watch           Watch mode commands for automatic metadata processing.
 ```
 
 ## Command Details
@@ -374,6 +376,6 @@ blacklake push origin main
 
 ## Next Steps
 
-- **[Server API](../server/api.md)** - REST API documentation
-- **[Metadata Model](../metadata/model.md)** - Understanding semantic metadata
-- **[Architecture](../architecture/overview.md)** - How Blacklake works
+- **[Server API](server/api.md)** - REST API documentation
+- **[Metadata Model](metadata/model.md)** - Understanding semantic metadata
+- **[Architecture](architecture/overview.md)** - How Blacklake works

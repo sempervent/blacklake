@@ -6,7 +6,11 @@ Frequently asked questions about Blacklake.
 
 ### What is Blacklake?
 
-Blacklake is a git-like data storage and retrieval system for vendor-agnostic S3/object stores with semantic metadata using JSON-LD, Dublin Core, FOAF, and OWL.
+**Python Blacklake** is a git-like data storage and retrieval system for S3-compatible object stores with semantic metadata (JSON-LD, Dublin Core, FOAF, OWL). A separate **[Rust implementation](https://sempervent.github.io/s3-rust-data-portal/)** exists for other deployment needs.
+
+### How do I restore an old dataset version?
+
+Retrieve the bytes for a known SHA-256 from `.bl/objects/`—see [Restore a dataset version](../tutorials/restore-dataset-version.md). In 0.1.0, CLI `add` / `commit` / `log` do not persist dataset revisions. Content-hash restore is different from [database backup restore](../ops/backups.md).
 
 ### How is Blacklake different from Git?
 
@@ -18,12 +22,7 @@ Blacklake is designed for data storage rather than source code, with features li
 
 ### What object stores are supported?
 
-Blacklake works with any S3-compatible storage:
-- AWS S3
-- MinIO
-- Google Cloud Storage
-- DigitalOcean Spaces
-- And more
+Blacklake targets the **S3 API** (boto3). **MinIO** is the primary path used in local docs and CI-shaped demos. Other vendors (AWS S3, etc.) are expected to work when endpoint, signing, and bucket policies match your environment—validate uploads and downloads in a throwaway bucket before production.
 
 ## Technical Questions
 
@@ -44,11 +43,7 @@ Blacklake uses SHA-256 hashing for content addressing:
 
 ### How does search work?
 
-Blacklake integrates with Apache Solr for:
-- Full-text search
-- Semantic field search
-- Faceted search
-- Real-time indexing
+When the optional server and Solr stack are running, indexing and search use Apache Solr ([Solr guide](../search/solr.md)). CLI `blacklake search` / `blacklake index` are **not implemented** in 0.1.0—use the API or Solr directly.
 
 ## Usage Questions
 
@@ -57,7 +52,7 @@ Blacklake integrates with Apache Solr for:
 1. Install Blacklake: `uv add blacklake[server]`
 2. Initialize repository: `blacklake init`
 3. Add metadata: `blacklake meta add file.csv --title "My Data"`
-4. Commit changes: `blacklake commit -m "Add data"`
+4. Inspect the repo: `blacklake status` (`commit` prints success in 0.1.0 and does not yet persist a dataset revision)
 
 ### How do I add metadata to files?
 
@@ -71,11 +66,7 @@ blacklake meta add data.csv \
 
 ### How do I search my data?
 
-Use the `search` command:
-```bash
-blacklake search "sales data"
-blacklake search "2024 revenue"
-```
+CLI `blacklake search` is **not implemented** in 0.1.0; the command prints that search is unfinished. When the optional server and Solr stack are running, query Solr or the HTTP API instead—see [How does search work?](#how-does-search-work) and the [Solr guide](../search/solr.md).
 
 ## Troubleshooting
 

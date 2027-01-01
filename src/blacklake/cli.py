@@ -9,8 +9,10 @@ from rich.console import Console
 from blacklake import __version__
 from blacklake.config import BlacklakeConfig, S3Config
 from blacklake.metadata import (
-    AutoMetadataProcessor, run_wizard, 
-    registry, TemplateManager, PolicyManager
+    AutoMetadataProcessor,
+    PolicyManager,
+    registry,
+    run_wizard,
 )
 from blacklake.metadata_legacy import MetadataManager
 from blacklake.objects import Author, BlobObject
@@ -458,7 +460,7 @@ def meta() -> None:
     pass
 
 
-@meta.command()
+@meta.command("init")
 @click.pass_context
 def meta_init(ctx: click.Context) -> None:
     """Initialize metadata system."""
@@ -476,7 +478,7 @@ def meta_init(ctx: click.Context) -> None:
         console.print("[red]Error: Failed to initialize metadata system[/red]")
 
 
-@meta.command()
+@meta.command("add")
 @click.argument("path", type=click.Path(exists=True))
 @click.option("--title", prompt="Title", help="Object title")
 @click.option("--description", help="Object description")
@@ -544,11 +546,11 @@ def meta_add(
         console.print(f"[red]Error: {e}[/red]")
 
 
-@meta.command()
+@meta.command("validate-shacl", hidden=True)
 @click.option("--all", is_flag=True, help="Validate all metadata")
 @click.argument("file", type=click.Path(exists=True), required=False)
 @click.pass_context
-def validate(ctx: click.Context, all: bool, file: str | None) -> None:
+def validate_shacl(ctx: click.Context, all: bool, file: str | None) -> None:
     """Validate metadata using SHACL shapes."""
     console = ctx.obj["console"]
 
@@ -648,7 +650,9 @@ def agent(ctx: click.Context, type: str, name: str, email: str, homepage: str) -
 @click.option("--llm", is_flag=True, help="Use LLM enrichment")
 @click.option("--dry-run", is_flag=True, help="Show what would be done without saving")
 @click.pass_context
-def add_auto(ctx: click.Context, path: Path, extractors: str, policy: str, llm: bool, dry_run: bool) -> None:
+def add_auto(
+    ctx: click.Context, path: Path, extractors: str, policy: str, llm: bool, dry_run: bool
+) -> None:
     """Automatically add metadata to a file."""
     console = ctx.obj["console"]
 
@@ -659,22 +663,18 @@ def add_auto(ctx: click.Context, path: Path, extractors: str, policy: str, llm: 
 
     # Parse extractors
     extractor_list = extractors.split(",") if extractors else None
-    
+
     # Process file
     processor = AutoMetadataProcessor(repo.repo_path)
     result = processor.process_file(
-        path, 
-        extractors=extractor_list,
-        policy=policy,
-        llm_enrich=llm,
-        dry_run=dry_run
+        path, extractors=extractor_list, policy=policy, llm_enrich=llm, dry_run=dry_run
     )
-    
+
     if dry_run:
         console.print("[yellow]Dry run - no files modified[/yellow]")
         console.print(f"Confidence: {result['confidence']:.2f}")
         console.print("Metadata that would be created:")
-        console.print(json.dumps(result['metadata'], indent=2))
+        console.print(json.dumps(result["metadata"], indent=2))
     else:
         console.print(f"[green]✓ Metadata added to {path.name}[/green]")
         console.print(f"Confidence: {result['confidence']:.2f}")
@@ -698,7 +698,7 @@ def wizard(ctx: click.Context, path: Path) -> None:
     metadata = None
     if sidecar_path.exists():
         try:
-            with open(sidecar_path, 'r') as f:
+            with open(sidecar_path) as f:
                 metadata = json.load(f)
         except Exception:
             pass
@@ -730,43 +730,44 @@ def enrich(ctx: click.Context, path: Path, model: str, accept: bool) -> None:
     metadata = {}
     if sidecar_path.exists():
         try:
-            with open(sidecar_path, 'r') as f:
+            with open(sidecar_path) as f:
                 metadata = json.load(f)
         except Exception:
             pass
 
     # Enrich with LLM
     from blacklake.metadata.templates import LLMEnricher
+
     enricher = LLMEnricher(model=model)
-    
+
     try:
         content_sample = enricher.extract_content_sample(path)
         enrichment = enricher.enrich_metadata(path, metadata, content_sample)
-        
+
         if accept:
             # Merge enrichment
             metadata.update(enrichment)
-            
+
             # Save back to sidecar
-            with open(sidecar_path, 'w') as f:
+            with open(sidecar_path, "w") as f:
                 json.dump(metadata, f, indent=2)
-            
+
             console.print(f"[green]✓ Metadata enriched for {path.name}[/green]")
         else:
             console.print("LLM suggestions:")
             console.print(json.dumps(enrichment, indent=2))
             console.print("\nUse --accept to apply these suggestions")
-            
+
     except Exception as e:
         console.print(f"[red]Error enriching metadata: {e}[/red]")
 
 
-@meta.command()
+@meta.command("validate")
 @click.option("--all", is_flag=True, help="Validate all metadata files")
 @click.option("--policy", help="Policy to validate against")
 @click.argument("path", type=click.Path(exists=True, path_type=Path), required=False)
 @click.pass_context
-def validate(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
+def validate_metadata(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
     """Validate metadata files."""
     console = ctx.obj["console"]
 
@@ -776,14 +777,14 @@ def validate(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
         return
 
     processor = AutoMetadataProcessor(repo.repo_path)
-    
+
     if all:
         # Validate all metadata files
         errors_found = 0
         for sidecar in repo.repo_path.rglob("*.jsonld"):
             if sidecar.name.startswith("."):
                 continue
-                
+
             file_path = sidecar.with_suffix("")
             if file_path.exists():
                 errors = processor.validate_metadata(file_path, policy)
@@ -794,12 +795,12 @@ def validate(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
                     errors_found += 1
                 else:
                     console.print(f"[green]✓ {file_path.name}[/green]")
-        
+
         if errors_found == 0:
             console.print("[green]✓ All metadata files are valid[/green]")
         else:
             console.print(f"[yellow]{errors_found} files have validation errors[/yellow]")
-    
+
     elif path:
         # Validate specific file
         errors = processor.validate_metadata(path, policy)
@@ -809,7 +810,7 @@ def validate(ctx: click.Context, all: bool, policy: str, path: Path) -> None:
                 console.print(f"  {error}")
         else:
             console.print(f"[green]✓ {path.name} is valid[/green]")
-    
+
     else:
         console.print("[red]Error: Specify --all or a specific path[/red]")
 
@@ -832,7 +833,7 @@ def policy_apply(ctx: click.Context, policy: str, path: Path) -> None:
     metadata = {}
     if sidecar_path.exists():
         try:
-            with open(sidecar_path, 'r') as f:
+            with open(sidecar_path) as f:
                 metadata = json.load(f)
         except Exception:
             pass
@@ -841,13 +842,13 @@ def policy_apply(ctx: click.Context, policy: str, path: Path) -> None:
     policy_manager = PolicyManager(repo.repo_path)
     try:
         applied_metadata = policy_manager.apply_policy(policy, metadata)
-        
+
         # Save updated metadata
-        with open(sidecar_path, 'w') as f:
+        with open(sidecar_path, "w") as f:
             json.dump(applied_metadata, f, indent=2)
-        
+
         console.print(f"[green]✓ Applied {policy} policy to {path.name}[/green]")
-        
+
         # Show validation results
         errors = policy_manager.validate_policy(policy, applied_metadata)
         if errors:
@@ -856,7 +857,7 @@ def policy_apply(ctx: click.Context, policy: str, path: Path) -> None:
                 console.print(f"  {error}")
         else:
             console.print("[green]✓ Policy validation passed[/green]")
-            
+
     except Exception as e:
         console.print(f"[red]Error applying policy: {e}[/red]")
 
@@ -867,8 +868,8 @@ def extractors(ctx: click.Context) -> None:
     """List available metadata extractors."""
     console = ctx.obj["console"]
 
-    extractors = registry.get_available_extractors()
-    
+    extractors = registry.get_available_extractors()  # type: ignore[attr-defined]
+
     console.print("[bold]Available Extractors:[/bold]")
     for extractor in extractors:
         console.print(f"  [cyan]{extractor['name']}[/cyan] v{extractor['version']}")
@@ -881,7 +882,7 @@ def daemon():
     pass
 
 
-@daemon.command()
+@daemon.command("start")
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
 @click.option("--config", help="Configuration file path")
 @click.option("--recursive/--no-recursive", default=True, help="Watch recursively")
@@ -891,14 +892,23 @@ def daemon():
 @click.option("--solr-url", help="Solr URL for indexing")
 @click.option("--log-file", help="Log file path")
 @click.pass_context
-def start(ctx: click.Context, path: Path, config: str, recursive: bool, pattern: str, 
-          policy: str, llm: bool, solr_url: str, log_file: str) -> None:
+def daemon_start(
+    ctx: click.Context,
+    path: Path,
+    config: str,
+    recursive: bool,
+    pattern: str,
+    policy: str,
+    llm: bool,
+    solr_url: str,
+    log_file: str,
+) -> None:
     """Start metadata daemon."""
     console = ctx.obj["console"]
 
     try:
         from blacklake.metadata.daemon import MetadataDaemon
-        
+
         # Load configuration
         daemon_config = {
             "recursive": recursive,
@@ -908,18 +918,19 @@ def start(ctx: click.Context, path: Path, config: str, recursive: bool, pattern:
             "solr_url": solr_url,
             "log_file": log_file,
         }
-        
+
         if config:
             import json
-            with open(config, 'r') as f:
+
+            with open(config) as f:
                 file_config = json.load(f)
                 daemon_config.update(file_config)
-        
+
         # Start daemon
         daemon = MetadataDaemon(path, daemon_config)
         console.print(f"[green]Starting metadata daemon for {path}[/green]")
         daemon.start()
-        
+
     except Exception as e:
         console.print(f"[red]Error starting daemon: {e}[/red]")
 
@@ -931,36 +942,42 @@ def start(ctx: click.Context, path: Path, config: str, recursive: bool, pattern:
 @click.option("--policy", help="Default policy to apply")
 @click.option("--llm", is_flag=True, help="Enable LLM enrichment")
 @click.pass_context
-def run_once(ctx: click.Context, path: Path, config: str, pattern: str, 
-             policy: str, llm: bool) -> None:
+def run_once(
+    ctx: click.Context, path: Path, config: str, pattern: str, policy: str, llm: bool
+) -> None:
     """Run metadata processing once."""
     console = ctx.obj["console"]
 
     try:
         from blacklake.metadata.daemon import MetadataDaemon
-        
+
         # Load configuration
         daemon_config = {
             "pattern": pattern,
             "policy": policy,
             "llm_enrich": llm,
         }
-        
+
         if config:
             import json
-            with open(config, 'r') as f:
+
+            with open(config) as f:
                 file_config = json.load(f)
                 daemon_config.update(file_config)
-        
+
         # Run once
         daemon = MetadataDaemon(path, daemon_config)
         console.print(f"[green]Processing files in {path}[/green]")
         results = daemon.run_once()
-        
-        console.print(f"[green]✓ Processed {results['summary']['successful']} files successfully[/green]")
-        if results['summary']['failed'] > 0:
-            console.print(f"[yellow]⚠ Failed to process {results['summary']['failed']} files[/yellow]")
-        
+
+        console.print(
+            f"[green]✓ Processed {results['summary']['successful']} files successfully[/green]"
+        )
+        if results["summary"]["failed"] > 0:
+            console.print(
+                f"[yellow]⚠ Failed to process {results['summary']['failed']} files[/yellow]"
+            )
+
     except Exception as e:
         console.print(f"[red]Error processing files: {e}[/red]")
 
@@ -971,17 +988,18 @@ def run_once(ctx: click.Context, path: Path, config: str, pattern: str,
 @click.option("--watch-path", default="/data", help="Path to watch")
 @click.option("--config-file", default="/etc/blacklake/daemon.conf", help="Config file path")
 @click.pass_context
-def install_systemd(ctx: click.Context, service_name: str, user: str, 
-                   watch_path: str, config_file: str) -> None:
+def install_systemd(
+    ctx: click.Context, service_name: str, user: str, watch_path: str, config_file: str
+) -> None:
     """Install systemd service for Linux."""
     console = ctx.obj["console"]
 
     try:
         from blacklake.metadata.daemon import install_systemd_service
-        
+
         install_systemd_service(service_name, user, watch_path, config_file)
         console.print(f"[green]✓ Systemd service {service_name} installed[/green]")
-        
+
     except Exception as e:
         console.print(f"[red]Error installing systemd service: {e}[/red]")
 
@@ -990,19 +1008,22 @@ def install_systemd(ctx: click.Context, service_name: str, user: str,
 @click.option("--service-name", default="com.blacklake.metadata", help="Service name")
 @click.option("--user", default="blacklake", help="User to run service as")
 @click.option("--watch-path", default="/data", help="Path to watch")
-@click.option("--config-file", default="/usr/local/etc/blacklake/daemon.conf", help="Config file path")
+@click.option(
+    "--config-file", default="/usr/local/etc/blacklake/daemon.conf", help="Config file path"
+)
 @click.pass_context
-def install_launchd(ctx: click.Context, service_name: str, user: str, 
-                   watch_path: str, config_file: str) -> None:
+def install_launchd(
+    ctx: click.Context, service_name: str, user: str, watch_path: str, config_file: str
+) -> None:
     """Install launchd service for macOS."""
     console = ctx.obj["console"]
 
     try:
         from blacklake.metadata.daemon import install_launchd_service
-        
+
         install_launchd_service(service_name, user, watch_path, config_file)
         console.print(f"[green]✓ Launchd service {service_name} installed[/green]")
-        
+
     except Exception as e:
         console.print(f"[red]Error installing launchd service: {e}[/red]")
 
@@ -1013,7 +1034,7 @@ def watch():
     pass
 
 
-@watch.command()
+@watch.command("start")
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
 @click.option("--recursive/--no-recursive", default=True, help="Watch recursively")
 @click.option("--pattern", default="*", help="File pattern to watch")
@@ -1021,12 +1042,28 @@ def watch():
 @click.option("--llm", is_flag=True, help="Enable LLM enrichment")
 @click.option("--solr-url", help="Solr URL for indexing")
 @click.pass_context
-def start(ctx: click.Context, path: Path, recursive: bool, pattern: str, 
-          policy: str, llm: bool, solr_url: str) -> None:
+def watch_start(
+    ctx: click.Context,
+    path: Path,
+    recursive: bool,
+    pattern: str,
+    policy: str,
+    llm: bool,
+    solr_url: str,
+) -> None:
     """Start watch mode (alias for daemon start)."""
     # Delegate to daemon start
-    ctx.invoke(daemon.start, path=path, recursive=recursive, pattern=pattern, 
-               policy=policy, llm=llm, solr_url=solr_url)
+    ctx.invoke(
+        daemon_start,
+        path=path,
+        config=None,
+        recursive=recursive,
+        pattern=pattern,
+        policy=policy,
+        llm=llm,
+        solr_url=solr_url,
+        log_file=None,
+    )
 
 
 if __name__ == "__main__":

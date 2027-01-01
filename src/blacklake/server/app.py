@@ -494,26 +494,27 @@ class MetadataApplyRequest(BaseModel):
 async def suggest_metadata(request: MetadataSuggestionRequest) -> dict[str, Any]:
     """Suggest metadata for a file."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         solr_url = "http://localhost:8983/solr/blacklake"  # Should be configurable
         api = MetadataAPI(repo_path, solr_url)
-        
+
         # Get suggestions
         result = api.suggest_metadata(
             Path(request.file_path),
             extractors=request.extractors,
             policy=request.policy,
-            llm_enrich=request.llm_enrich
+            llm_enrich=request.llm_enrich,
         )
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Metadata suggestion failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -523,24 +524,22 @@ async def suggest_metadata(request: MetadataSuggestionRequest) -> dict[str, Any]
 async def validate_metadata(request: MetadataValidationRequest) -> dict[str, Any]:
     """Validate metadata for a file."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         solr_url = "http://localhost:8983/solr/blacklake"  # Should be configurable
         api = MetadataAPI(repo_path, solr_url)
-        
+
         # Validate metadata
-        result = api.validate_metadata(
-            Path(request.file_path),
-            policy=request.policy
-        )
-        
+        result = api.validate_metadata(Path(request.file_path), policy=request.policy)
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Metadata validation failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -550,25 +549,24 @@ async def validate_metadata(request: MetadataValidationRequest) -> dict[str, Any
 async def apply_metadata(request: MetadataApplyRequest) -> dict[str, Any]:
     """Apply metadata to a file."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         solr_url = "http://localhost:8983/solr/blacklake"  # Should be configurable
         api = MetadataAPI(repo_path, solr_url)
-        
+
         # Apply metadata
         result = api.apply_metadata(
-            Path(request.file_path),
-            request.metadata,
-            policy=request.policy
+            Path(request.file_path), request.metadata, policy=request.policy
         )
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Metadata application failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -578,21 +576,22 @@ async def apply_metadata(request: MetadataApplyRequest) -> dict[str, Any]:
 async def get_vocabulary(field: str, limit: int = 50) -> dict[str, Any]:
     """Get controlled vocabulary for a field."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         solr_url = "http://localhost:8983/solr/blacklake"  # Should be configurable
         api = MetadataAPI(repo_path, solr_url)
-        
+
         # Get vocabulary
         result = api.get_vocabulary(field, limit)
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Vocabulary retrieval failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -602,20 +601,21 @@ async def get_vocabulary(field: str, limit: int = 50) -> dict[str, Any]:
 async def get_extractors() -> dict[str, Any]:
     """Get available metadata extractors."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         api = MetadataAPI(repo_path)
-        
+
         # Get extractors
         result = api.get_extractors()
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Extractor retrieval failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -625,20 +625,21 @@ async def get_extractors() -> dict[str, Any]:
 async def get_policies() -> dict[str, Any]:
     """Get available metadata policies."""
     try:
-        from blacklake.metadata.api import MetadataAPI
         from pathlib import Path
-        
+
+        from blacklake.metadata.api import MetadataAPI
+
         # Get repository path
         repo_path = Path.cwd()  # In production, this should be configurable
-        
+
         # Initialize API
         api = MetadataAPI(repo_path)
-        
+
         # Get policies
         result = api.get_policies()
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Policy retrieval failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))

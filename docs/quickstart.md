@@ -2,6 +2,9 @@
 
 Get Blacklake running in 5 minutes with a complete example.
 
+!!! tip "Dataset versioning first"
+    For a verified **restore dataset version** walkthrough (checksum gate, no Docker required), start with [Restore a dataset version](tutorials/restore-dataset-version.md) or [Dataset versioning](getting-started/dataset-versioning.md).
+
 ## Prerequisites
 
 - Python 3.12+

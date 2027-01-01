@@ -1,6 +1,8 @@
-# Blacklake
+# Python Blacklake
 
-A **git-like data storage and retrieval system** for vendor-agnostic S3/object stores with **semantic metadata** using JSON-LD, Dublin Core, FOAF, and OWL.
+A **git-like data storage and retrieval system** for S3-compatible object stores with **semantic metadata** (JSON-LD, Dublin Core, FOAF, OWL).
+
+**Rust sibling:** [s3-rust-data-portal](https://sempervent.github.io/s3-rust-data-portal/) — see docs for [dataset version restore](https://sempervent.github.io/blacklake/tutorials/restore-dataset-version/).
 
 [![PyPI version](https://badge.fury.io/py/blacklake.svg)](https://badge.fury.io/py/blacklake)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
@@ -27,14 +29,13 @@ Modern data workflows need **version control for datasets** with **semantic meta
 | **S3-Compatible** | Works with AWS S3, MinIO, Google Cloud Storage |
 | **Semantic Metadata** | JSON-LD with Dublin Core, FOAF, OWL |
 | **Data Validation** | SHACL shapes for metadata quality |
-| **Full-Text Search** | Solr integration with semantic fields |
-| **REST API** | FastAPI server with OpenAPI documentation |
-| **Docker Ready** | Complete stack with docker-compose |
-| **Production DB** | Patroni HA + PgBouncer + pgBackRest |
+| **Full-Text Search** | Solr when server stack is configured (CLI search is a stub in 0.1.0) |
+| **REST API** | Optional FastAPI server |
+| **Docker Compose** | Optional MinIO / Postgres / Solr paths in docs |
 
-## Production Database Stack
+## Optional database stack (advanced)
 
-Blacklake includes a complete production-ready database infrastructure:
+Documentation covers Patroni, PgBouncer, and pgBackRest for operators who run the full server stack—not required for local `.bl/` versioning demos:
 
 - **🔄 High Availability**: Patroni cluster with automatic failover
 - **🏊 Connection Pooling**: PgBouncer for optimal performance
@@ -75,8 +76,8 @@ blacklake meta add dataset.csv --title "Sales Data" --creator "Data Team"
 # Commit changes
 blacklake commit -m "Add sales dataset"
 
-# Push to S3
-blacklake push origin main
+# Inspect history (push/pull are stubs in 0.1.0)
+blacklake log --oneline
 ```
 
 ## Installation

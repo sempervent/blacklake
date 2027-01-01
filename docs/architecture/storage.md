@@ -11,6 +11,8 @@ Blacklake uses content-addressable storage similar to Git:
 - Immutable objects
 - Efficient storage
 
+For a hands-on **restore dataset version** flow (retrieve prior bytes and verify SHA-256), see [Restore a dataset version](../tutorials/restore-dataset-version.md). That is **logical** history, not [database backup restore](../ops/backups.md).
+
 ## S3 Key Structure
 
 ```
@@ -216,6 +218,8 @@ s3:
 ```
 
 ### Versioning
+
+**S3 bucket versioning** (below) protects objects in a bucket; it is not the same as [restoring a Python Blacklake dataset revision](../tutorials/restore-dataset-version.md) from `.bl/objects/`.
 
 Enable versioning to protect against accidental deletion:
 
