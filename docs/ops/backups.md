@@ -1,5 +1,8 @@
 # Database Backups with pgBackRest
 
+!!! note "Not logical dataset version restore"
+    This page documents **PostgreSQL disaster recovery** (pgBackRest, PITR, stanza restore). To **restore a prior dataset revision** by content hash or commit, use [Restore a dataset version](../tutorials/restore-dataset-version.md). Database backup does not substitute for content-addressed retrieval in `.bl/objects/`.
+
 pgBackRest provides reliable, compressed, and encrypted backups for PostgreSQL with integration into Blacklake's metadata system.
 
 ## Architecture

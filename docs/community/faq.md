@@ -6,7 +6,11 @@ Frequently asked questions about Blacklake.
 
 ### What is Blacklake?
 
-Blacklake is a git-like data storage and retrieval system for vendor-agnostic S3/object stores with semantic metadata using JSON-LD, Dublin Core, FOAF, and OWL.
+**Python Blacklake** is a git-like data storage and retrieval system for S3-compatible object stores with semantic metadata (JSON-LD, Dublin Core, FOAF, OWL). A separate **[Rust implementation](https://sempervent.github.io/s3-rust-data-portal/)** exists for other deployment needs.
+
+### How do I restore an old dataset version?
+
+Use content-addressed retrieval and commit history—see [Restore a dataset version](../tutorials/restore-dataset-version.md). That is different from [database backup restore](../ops/backups.md).
 
 ### How is Blacklake different from Git?
 
@@ -18,12 +22,7 @@ Blacklake is designed for data storage rather than source code, with features li
 
 ### What object stores are supported?
 
-Blacklake works with any S3-compatible storage:
-- AWS S3
-- MinIO
-- Google Cloud Storage
-- DigitalOcean Spaces
-- And more
+Blacklake targets the **S3 API** (boto3). **MinIO** is the primary path used in local docs and CI-shaped demos. Other vendors (AWS S3, etc.) are expected to work when endpoint, signing, and bucket policies match your environment—validate uploads and downloads in a throwaway bucket before production.
 
 ## Technical Questions
 
@@ -44,11 +43,7 @@ Blacklake uses SHA-256 hashing for content addressing:
 
 ### How does search work?
 
-Blacklake integrates with Apache Solr for:
-- Full-text search
-- Semantic field search
-- Faceted search
-- Real-time indexing
+When the optional server and Solr stack are running, indexing and search use Apache Solr ([Solr guide](../search/solr.md)). CLI `blacklake search` / `blacklake index` are **not implemented** in 0.1.0—use the API or Solr directly.
 
 ## Usage Questions
 

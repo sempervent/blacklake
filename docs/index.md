@@ -1,97 +1,98 @@
-# Blacklake
+# Python Blacklake
 
-A **git-like data storage and retrieval system** for vendor-agnostic S3/object stores with **semantic metadata** using JSON-LD, Dublin Core, FOAF, and OWL.
+A **git-like data storage and retrieval system** for S3-compatible object stores with **semantic metadata** (JSON-LD, Dublin Core, FOAF, OWL).
 
-[![PyPI version](https://badge.fury.io/py/blacklake.svg)](https://badge.fury.io/py/blacklake)
+**Related project:** [Blacklake (Rust) / s3-rust-data-portal](https://sempervent.github.io/s3-rust-data-portal/) — same domain, Rust toolchain and deployment model. This documentation covers **Python Blacklake** only.
+
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![Documentation](https://img.shields.io/badge/docs-latest-blue.svg)](https://sempervent.github.io/blacklake)
 [![Tests](https://github.com/sempervent/blacklake/workflows/CI/badge.svg)](https://github.com/sempervent/blacklake/actions)
-[![Coverage](https://codecov.io/gh/sempervent/blacklake/branch/main/graph/badge.svg)](https://codecov.io/gh/sempervent/blacklake)
 
-## Why Blacklake?
+Package: [`blacklake` on PyPI](https://pypi.org/project/blacklake/) (0.1.0). Install and run the CLI locally before relying on copy-pasted commands—see [Installation](installation.md).
 
-Modern data workflows need **version control for datasets** with **semantic metadata** that's:
+## Start here: dataset versioning
 
-- **🔗 Linked Data**: Objects connected through semantic relationships
-- **📊 Standards-Based**: Dublin Core, FOAF, OWL for interoperability
-- **✅ Validated**: SHACL shapes ensure metadata quality
-- **🔍 Searchable**: Full-text search with semantic fields
-- **🌐 Web-Ready**: JSON-LD for web integration
+Modern pipelines need **immutable dataset revisions** with **discoverable metadata**, not only raw files on object storage.
 
-## Features
+1. **[Dataset versioning and semantic metadata](getting-started/dataset-versioning.md)** — concepts and tested 0.1.0 surface
+2. **[Restore a dataset version](tutorials/restore-dataset-version.md)** — synthetic workflow: init → ingest → commit → change → retrieve bytes → verify SHA-256
+3. **[Quickstart](quickstart.md)** — local services optional; start with disposable `.bl/` storage
 
-| Feature | Description |
-|---------|-------------|
-| **Git-like Operations** | `init`, `add`, `commit`, `push`, `pull`, `branch`, `merge` |
-| **Content-Addressable** | SHA-256 hashing for immutable objects |
-| **S3-Compatible** | Works with AWS S3, MinIO, Google Cloud Storage |
-| **Semantic Metadata** | JSON-LD with Dublin Core, FOAF, OWL |
-| **Data Validation** | SHACL shapes for metadata quality |
-| **Full-Text Search** | Solr integration with semantic fields |
-| **REST API** | FastAPI server with OpenAPI documentation |
-| **Docker Ready** | Complete stack with docker-compose |
+!!! warning "Logical version restore ≠ database backup"
+    Restoring a **dataset revision** (content hash / commit) is not the same as [PostgreSQL backup and PITR](ops/backups.md). Use this guide for data history; use backups for database disaster recovery.
 
-## Quick Start
+## Why semantic metadata?
+
+- **Linked data**: Objects described with standard vocabularies
+- **Validation**: Optional SHACL checks on JSON-LD sidecars
+- **Search** (when Solr + server are configured): Discover datasets by title, keywords, and text
+
+## Core features (0.1.0)
+
+| Area | Status |
+|------|--------|
+| Local repo `init`, refs, commits | Supported |
+| `meta add` / `meta validate` | Supported |
+| Content-addressed `.bl/objects/` | Supported |
+| `push` / `pull` / CLI `search` | Stubs—see limitations in [restore tutorial](tutorials/restore-dataset-version.md) |
+| FastAPI server, Solr, Docker stack | Optional; see [Operations](ops/docker-compose.md) |
+
+## Quick start (local, disposable storage)
 
 ```bash
-# Install with uv
-uv add blacklake[server]
+uv add blacklake[server]   # or: uv pip install -e ".[server]" from a clone
 
-# Initialize repository
-blacklake init --s3-endpoint http://localhost:9000 --s3-bucket my-data
+mkdir demo && cd demo
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket local-disposable \
+  --s3-access-key x \
+  --s3-secret-key x
 
-# Add metadata to a file
-blacklake meta add dataset.csv --title "Sales Data" --creator "Data Team"
-
-# Commit changes
-blacklake commit -m "Add sales dataset"
-
-# Push to S3
-blacklake push origin main
+blacklake meta init
+printf 'hello\n' > sample.csv
+blacklake meta add sample.csv --title "Sample" --creator "You" --email "you@example.com"
+blacklake add sample.csv
+blacklake commit -m "Add sample"
+blacklake log --oneline
 ```
 
 ## Architecture
 
 ```mermaid
 graph TB
-    CLI[CLI] --> API[FastAPI Server]
+    CLI[CLI] --> API[FastAPI Server optional]
     API --> S3[S3/Object Store]
-    API --> PG[(PostgreSQL)]
-    API --> SOLR[(Solr)]
+    API --> PG[(PostgreSQL optional)]
+    API --> SOLR[(Solr optional)]
 
     CLI --> BL[.bl Directory]
     BL --> OBJ[Objects]
     BL --> META[Metadata]
-    BL --> REFS[References]
-
-    META --> JSONLD[JSON-LD]
-    META --> SHACL[SHACL Validation]
-    META --> OWL[OWL Ontology]
 ```
 
-## Use Cases
+## Use cases (where Python Blacklake fits)
 
-- **📚 Research Data Management**: Version control for datasets with provenance tracking
-- **🏢 Enterprise Data Lakes**: Git-like workflows for data engineering
-- **📊 Data Catalogs**: Semantic metadata for data discovery
-- **🔬 Scientific Computing**: Reproducible data workflows
-- **📈 Analytics**: Versioned datasets with metadata search
+- **Research data management** — versioned artifacts with provenance metadata
+- **Data catalogs** — JSON-LD descriptions alongside blobs
+- **Reproducible analytics** — pin datasets by content hash
 
-## Getting Started
+For large-scale multi-tenant lakes or Rust-native deployments, evaluate [s3-rust-data-portal](https://sempervent.github.io/s3-rust-data-portal/) instead of assuming feature parity.
 
-1. **[Installation](installation.md)** - Get Blacklake running in minutes
-2. **[Quickstart](quickstart.md)** - 5-minute tutorial with real examples
-3. **[Configuration](configuration.md)** - Set up S3, database, and search
-4. **[CLI Reference](cli/index.md)** - Complete command documentation
-5. **[API Reference](server/api.md)** - REST API with OpenAPI docs
+## Documentation map
+
+- **[Installation](installation.md)** — Python 3.12+, `uv` or pip
+- **[Configuration](configuration.md)** — S3, database, search
+- **[CLI](cli/index.md)** — Command reference
+- **[Metadata model](metadata/model.md)** — JSON-LD shape
+- **[Contributing](community/contributing.md)**
 
 ## Community
 
-- **🐛 Issues**: [GitHub Issues](https://github.com/sempervent/blacklake/issues)
-- **💬 Discussions**: [GitHub Discussions](https://github.com/sempervent/blacklake/discussions)
-- **📖 Documentation**: [Full Documentation](https://sempervent.github.io/blacklake)
-- **🤝 Contributing**: [Contributing Guide](community/contributing.md)
+- **Issues**: [GitHub Issues](https://github.com/sempervent/blacklake/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/sempervent/blacklake/discussions)
+- **Source**: [github.com/sempervent/blacklake](https://github.com/sempervent/blacklake)
 
 ## License
 
-Blacklake is licensed under the [MIT License](https://github.com/sempervent/blacklake/blob/main/LICENSE).
+MIT — see [LICENSE](https://github.com/sempervent/blacklake/blob/main/LICENSE).

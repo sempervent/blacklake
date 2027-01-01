@@ -56,7 +56,6 @@ plugins:
         - scripts/docs/export_openapi.py
   - git-revision-date-localized:
       enable_creation_date: true
-      enable_modification_date: true
   - minify:
       minify_html: true
       minify_js: true
@@ -97,6 +96,8 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Dataset versioning: getting-started/dataset-versioning.md
+  - Restore dataset version: tutorials/restore-dataset-version.md
   - Quickstart: quickstart.md
   - Installation: installation.md
   - Configuration: configuration.md
@@ -120,6 +121,7 @@ nav:
     - Security: ops/security.md
     - Observability: ops/observability.md
   - Tutorials:
+    - Restore Dataset Version: tutorials/restore-dataset-version.md
     - Ingest Dataset: tutorials/ingest-dataset.md
     - Branch and Merge: tutorials/branch-and-merge.md
   - Reference:

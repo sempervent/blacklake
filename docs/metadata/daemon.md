@@ -313,6 +313,6 @@ BL_DEBUG=1 blacklake daemon start /data --llm --solr-url=http://localhost:8983/s
 ## Next Steps
 
 - **[Automatic Metadata](automatic.md)** - Understanding the metadata system
-- **[API Reference](../reference/api.md)** - Programmatic access
-- **[Solr Integration](solr.md)** - Search and indexing
-- **[Monitoring](monitoring.md)** - Observability and alerts
+- **[API Reference](../server/api.md)** - Programmatic access
+- **[Solr Integration](../search/solr.md)** - Search and indexing
+- **[Observability](../ops/observability.md)** - Monitoring and alerts

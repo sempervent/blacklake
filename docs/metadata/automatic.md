@@ -308,11 +308,11 @@ from blacklake.metadata.extractors import Extractor, ExtractionResult
 class CustomExtractor(Extractor):
     handles = (".custom", "application/custom")
     name = "custom"
-    
+
     def _sniff_confidence(self, path: Path) -> float:
         # Return confidence score
         return 1.0
-    
+
     def extract(self, path: Path) -> ExtractionResult:
         # Extract metadata
         return ExtractionResult(...)
@@ -419,6 +419,6 @@ blacklake meta add --auto path/to/file
 ## Next Steps
 
 - **[Metadata Model](model.md)** - Understanding the metadata schema
-- **[Extractors](extractors.md)** - Custom extractor development
-- **[Policies](policies.md)** - Policy pack configuration
-- **[API Reference](../reference/api.md)** - Programmatic access
+- **[Automatic metadata](automatic.md)** - Extractors and policy packs (this guide)
+- **[Metadata model](model.md)** - Policy-related fields
+- **[API Reference](../server/api.md)** - Programmatic access
