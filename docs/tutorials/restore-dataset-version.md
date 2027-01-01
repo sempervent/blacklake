@@ -100,7 +100,7 @@ Use `log` output to pick a commit to return to. `blacklake checkout <branch>` sw
 
 Retrieve by **v1 content hash**, not by filename alone—filenames can change while hashes stay stable.
 
-The API entry point is `ObjectStore.retrieve_blob_content(sha256)` on the repo’s object store (see also [Dataset versioning](../getting-started/dataset-versioning.md#tested-surface-010)).
+The API entry point is `ObjectStore.retrieve_blob_content(sha256)` on the repo’s object store (see also [Dataset versioning — tested surface](../getting-started/dataset-versioning.md)).
 
 ```bash
 export V1_SHA=3f06dceceae32c4196c96efb555c12d22b0222777c442a37f92d53f8723857d4
