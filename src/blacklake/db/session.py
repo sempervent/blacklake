@@ -20,12 +20,12 @@ def get_database_url() -> str:
     if not url:
         # Default PgBouncer connection
         url = "postgresql+psycopg://app_user:app123@pgbouncer:6432/blacklake"
-    
+
     # Add PgBouncer-specific parameters
     if url and ("pgbouncer" in url or "6432" in url):
         # Disable prepared statements for transaction pooling
         url += "?prepare_threshold=0"
-    
+
     return url or "postgresql+psycopg://app_user:app123@pgbouncer:6432/blacklake"
 
 
@@ -90,7 +90,7 @@ def check_ha_health() -> bool:
     """Check Patroni HA cluster health."""
     try:
         import requests  # type: ignore[import-untyped]
-        
+
         # Check both Patroni nodes
         for node in ["patroni-pg0:8008", "patroni-pg1:8008"]:
             try:
@@ -100,7 +100,7 @@ def check_ha_health() -> bool:
             except requests.RequestException:
                 # If we can't reach a node, that's OK for HA
                 continue
-        
+
         return True
     except ImportError:
         logger.warning("requests not available for HA health check")

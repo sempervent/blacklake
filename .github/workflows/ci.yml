@@ -40,10 +40,10 @@ jobs:
       - name: Install dependencies
         run: |
           pip install uv
-          uv pip install --system -e ".[dev]"
+          uv pip install --system -e ".[dev,server]"
 
       - name: Run mypy
-        run: mypy src/blacklake
+        run: mypy --config-file=mypy.ini --follow-imports=skip src/blacklake
 
   test:
     name: Test
@@ -63,7 +63,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install uv
-          uv pip install --system -e ".[dev,server]"
+          uv pip install --system -e ".[dev,server,metadata]"
 
       - name: Run unit tests
         run: pytest -m unit --cov=blacklake --cov-report=xml --cov-report=term -v

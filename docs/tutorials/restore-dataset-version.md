@@ -98,24 +98,29 @@ Use `log` output to pick a commit to return to. `blacklake checkout <branch>` sw
 
 ### 5. Restore dataset version bytes (verify checksum)
 
-Retrieve by **v1 content hash**, not by filename alone—filenames can change while hashes stay stable:
+Retrieve by **v1 content hash**, not by filename alone—filenames can change while hashes stay stable.
+
+The API entry point is `ObjectStore.retrieve_blob_content(sha256)` on the repo’s object store (see also [Dataset versioning](../getting-started/dataset-versioning.md#tested-surface-010)).
 
 ```bash
-V1_SHA=3f06dceceae32c4196c96efb555c12d22b0222777c442a37f92d53f8723857d4
+export V1_SHA=3f06dceceae32c4196c96efb555c12d22b0222777c442a37f92d53f8723857d4
 
 python - <<'PY'
 import hashlib
 import os
+from pathlib import Path
+
 from blacklake.repository import find_repository
 
 v1 = os.environ["V1_SHA"]
 repo = find_repository()
 content = repo.objects.retrieve_blob_content(v1)
 assert content is not None, f"missing object {v1}"
-Path_out = "dataset-v1-restored.csv"
-open(Path_out, "wb").write(content)
-print("wrote", Path_out, "sha256", hashlib.sha256(content).hexdigest())
-assert hashlib.sha256(content).hexdigest() == v1
+out = Path("dataset-v1-restored.csv")
+out.write_bytes(content)
+digest = hashlib.sha256(content).hexdigest()
+print("wrote", out, "sha256", digest)
+assert digest == v1
 PY
 ```
 
@@ -136,9 +141,23 @@ blacklake meta validate --all
 
 `blacklake push` and `blacklake pull` are **not fully implemented** in 0.1.0 (they print success stubs). For production-shaped workflows, use the [REST API](../server/api.md) or integrate `S3Store` from the Python API until push/pull land. Local `.bl/objects/` retrieval remains the supported path for byte-level verification today.
 
-## Search and Solr
+## Browser search (docs) vs Solr (runtime)
 
-Full-text `blacklake search` / `blacklake index` are stubs in 0.1.0. Solr-backed search requires a running stack ([Docker Compose](../ops/docker-compose.md)) and server configuration—see [Solr](../search/solr.md) when you need discovery, not version restore.
+### Find the top-3 Wave 2 guides in the browser
+
+On the published docs site, use the **search box** (MkDocs Material). These three nav entries are the intended restore/versioning path:
+
+| Rank | Nav label | Page |
+|------|-----------|------|
+| 1 | Dataset versioning | [getting-started/dataset-versioning.md](../getting-started/dataset-versioning.md) |
+| 2 | Restore dataset version | This tutorial (`tutorials/restore-dataset-version.md`) |
+| 3 | Quickstart | [quickstart.md](../quickstart.md) |
+
+Suggested queries: `restore dataset version`, `retrieve_blob_content`, `SHA-256`, `logical version`.
+
+### Runtime search (not required for byte restore)
+
+Full-text `blacklake search` / `blacklake index` are stubs in 0.1.0. Solr-backed discovery requires a running stack ([Docker Compose](../ops/docker-compose.md)) and server configuration—see [Solr](../search/solr.md) when you need catalog search, not content-hash retrieval from `.bl/objects/`.
 
 ## Related reading
 

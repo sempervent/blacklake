@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    import pysolr  # type: ignore[import-not-found]
+    import pysolr  # type: ignore[import-untyped]
 else:
     try:
         import pysolr
