@@ -2,6 +2,8 @@
 
 The search layer integrates Apache Solr for powerful full-text search capabilities.
 
+**0.1.0 CLI limit:** `blacklake search` prints that search is not yet implemented, and `blacklake index` does not index into Solr. Catalog search needs a running Solr stack and the HTTP API or Python helpers, not the unfinished CLI. The verified dataset path is [Restore a dataset version](../tutorials/restore-dataset-version.md). See [Solr](../search/solr.md).
+
 ## Overview
 
 Blacklake uses Solr to index and search data stored in object storage:

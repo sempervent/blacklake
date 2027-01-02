@@ -2,6 +2,8 @@
 
 Understanding Blacklake's commit graph and object relationships.
 
+The verified 0.1.0 path for storing and retrieving bytes is [Restore a dataset version](../tutorials/restore-dataset-version.md). In 0.1.0, `blacklake add` and `blacklake commit` print success and do **not** persist a dataset revision. Do not copy those commands as a working object-store example. See [CLI notes](../quickstart.md).
+
 ## Overview
 
 Blacklake uses a content-addressable directed acyclic graph (DAG) to track object relationships, similar to Git but optimized for data storage.
@@ -296,40 +298,38 @@ graph TD
 
 ## Examples
 
-### Simple File
+These diagrams describe the intended content-addressed layout. In 0.1.0, `blacklake add` and `blacklake commit` do **not** write file bytes into `.bl/objects/` or append a dataset commit.
+
+### Simple file
+
+A blob identity is the SHA-256 of the file bytes. Store and retrieve those bytes with the object-store path in [Restore a dataset version](../tutorials/restore-dataset-version.md).
+
+Do **not** treat this as a working 0.1.0 persist step:
 
 ```bash
-# Create file
 echo "Hello, World!" > hello.txt
-
-# Add to repository
+# Prints success in 0.1.0. Does not persist a dataset revision.
 blacklake add hello.txt
 blacklake commit -m "Add hello.txt"
-
-# Object structure
-# blob:sha256:a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e
 ```
 
-### Directory Structure
+### Directory structure
+
+Tree objects describe nested blob identities. 0.1.0 `add` / `commit` still do not persist that graph from a working directory.
 
 ```bash
-# Create directory
 mkdir data
 echo "Data 1" > data/file1.txt
 echo "Data 2" > data/file2.txt
-
-# Add directory
+# Prints success in 0.1.0. Does not persist a dataset revision.
 blacklake add data/
 blacklake commit -m "Add data directory"
-
-# Object structure
-# tree:sha256:b591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e
-# ├── blob:sha256:c591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e (file1.txt)
-# └── blob:sha256:d591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e (file2.txt)
 ```
 
 ## Next Steps
 
+- **[Restore a dataset version](../tutorials/restore-dataset-version.md)** - Verified 0.1.0 path
 - **[Architecture Overview](overview.md)** - System architecture
+- **[CLI notes](../quickstart.md)** - 0.1.0 command limits
 - **[CLI Reference](../cli/index.md)** - Command documentation
 - **[Metadata Model](../metadata/model.md)** - Semantic metadata

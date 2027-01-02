@@ -36,10 +36,16 @@ All notable changes to Blacklake will be documented in this file.
 ### Features
 - Repository initialization and management
 - Object storage with content addressing
-- Commit and branch management
-- Search functionality
+- Local branch and ref commands
 - REST API server
 - Configuration management
+
+### 0.1.0 CLI limits
+- `add` / `commit` print success and do not persist a dataset revision
+- `push` / `pull` / `index` / `search` are stubs
+- There is no `merge` or `clone` command
+
+Verified first path: [Restore a dataset version](tutorials/restore-dataset-version.md).
 
 ## Next Steps
 
