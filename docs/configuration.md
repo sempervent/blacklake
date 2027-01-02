@@ -2,6 +2,20 @@
 
 Blacklake uses a hierarchical configuration system with clear precedence rules.
 
+## Init requires S3 flags
+
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Bare `blacklake init` prints `Error: S3 endpoint and bucket are required` and does not create `.bl/`. Environment variables such as `S3_ENDPOINT` and `S3_BUCKET` do **not** satisfy init in 0.1.0. Pass the flags on the command line.
+
+```bash
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
+```
+
+Install the CLI from a source clone before running init. See [Installation](installation.md). The PyPI package is unpublished.
+
 ## Configuration Precedence
 
 Configuration is loaded in the following order (later sources override earlier ones):
@@ -26,15 +40,21 @@ blacklake init \
 ### 2. Environment Variables
 
 ```bash
-# Set environment variables
+# Environment variables may be read by later repository operations.
+# They do not replace the flags required by `blacklake init`.
 export S3_ENDPOINT="http://custom-s3:9000"
 export S3_BUCKET="my-bucket"
 export S3_REGION="us-west-2"
 export S3_ACCESS_KEY="your-access-key"
 export S3_SECRET_KEY="your-secret-key"
 
-# Use in commands
-blacklake init
+# Init still requires CLI flags in 0.1.0
+blacklake init \
+  --s3-endpoint "$S3_ENDPOINT" \
+  --s3-bucket "$S3_BUCKET" \
+  --s3-region "$S3_REGION" \
+  --s3-access-key "$S3_ACCESS_KEY" \
+  --s3-secret-key "$S3_SECRET_KEY"
 ```
 
 ### 3. Repository Configuration
@@ -135,18 +155,15 @@ metadata:
 
 ### Multi-Environment Setup
 
+`BLACKLAKE_ENV` does not initialize a repository. `blacklake init` still requires S3 endpoint and bucket flags:
+
 ```bash
-# Development
 export BLACKLAKE_ENV="development"
-blacklake init
-
-# Staging
-export BLACKLAKE_ENV="staging"
-blacklake init
-
-# Production
-export BLACKLAKE_ENV="production"
-blacklake init
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
 ```
 
 ## Environment Variables Reference
@@ -197,6 +214,8 @@ blacklake init
 | `BLACKLAKE_EXPORT_FORMATS` | `jsonld,ttl` | Export formats |
 
 ## Configuration Validation
+
+0.1.0 has no `blacklake config` subcommand. The blocks below are not working CLI commands. After a successful `blacklake init`, inspect `.bl/config.yml`.
 
 ### Check Configuration
 

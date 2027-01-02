@@ -8,7 +8,7 @@ A **git-like data storage and retrieval system** for S3-compatible object stores
 [![Documentation](https://img.shields.io/badge/docs-latest-blue.svg)](https://sempervent.github.io/blacklake)
 [![Tests](https://github.com/sempervent/blacklake/workflows/CI/badge.svg)](https://github.com/sempervent/blacklake/actions)
 
-Package: [`blacklake` on PyPI](https://pypi.org/project/blacklake/) (0.1.0). Install and run the CLI locally before relying on copy-pasted commands—see [Installation](installation.md).
+Source version **0.1.0**. The PyPI distribution `blacklake` is **unpublished** (`https://pypi.org/pypi/blacklake/json` returns HTTP 404). Install from a clone with the `[metadata]` extra so the CLI can start—see [Installation](installation.md).
 
 ## Start here: dataset versioning
 
@@ -43,6 +43,8 @@ Follow **[Restore a dataset version](tutorials/restore-dataset-version.md)**. Th
 
 `blacklake add` and `blacklake commit` print success in 0.1.0 and do **not** persist a dataset revision. `push` / `pull` / `index` / `search` are stubs. See [CLI notes](quickstart.md) before copying those commands.
 
+Install from source before the restore walkthrough. `pip install blacklake` and `docker pull sempervent/blacklake:latest` do not work while those artifacts remain unpublished. `blacklake init` requires `--s3-endpoint` and `--s3-bucket`.
+
 ## Architecture
 
 ```mermaid
@@ -67,7 +69,7 @@ For large-scale multi-tenant lakes or Rust-native deployments, evaluate [s3-rust
 
 ## Documentation map
 
-- **[Installation](installation.md)** — Python 3.12+, `uv` or pip
+- **[Installation](installation.md)** — source clone, `[metadata]` extra; PyPI and Docker Hub image unpublished
 - **[Configuration](configuration.md)** — S3, database, search
 - **[CLI](cli/index.md)** — Command reference
 - **[Metadata model](metadata/model.md)** — JSON-LD shape

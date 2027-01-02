@@ -22,7 +22,7 @@ Byte-level restore in this tutorial therefore stores and retrieves blobs through
 
 ## Synthetic dataset (verified retrieval path)
 
-The steps below were run locally with an editable install (`blacklake 0.1.0`, Python 3.12) in a disposable directory. S3 flags point at a throwaway endpoint; blobs used for restore live under `.bl/objects/` on disk.
+The steps below were run locally with a source editable install (`pip install -e ".[metadata]"`, `blacklake 0.1.0`, Python 3.12) in a disposable directory. The PyPI package is unpublished. `blacklake init` requires the S3 flags shown below. Blobs used for restore live under `.bl/objects/` on disk.
 
 ### 1. Initialize
 

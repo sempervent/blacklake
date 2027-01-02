@@ -21,6 +21,9 @@ All notable changes to Blacklake will be documented in this file.
 - Resolved pre-commit configuration issues
 - Fixed typing issues in server models
 - Updated dependencies and requirements
+- Documented that the PyPI package and Docker Hub image are unpublished
+- Documented the source install extra currently required for the CLI (`watchdog` in `[metadata]`)
+- Documented that `blacklake init` requires `--s3-endpoint` and `--s3-bucket`
 
 ## [0.1.0] - 2024-01-15
 

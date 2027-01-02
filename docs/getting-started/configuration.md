@@ -2,6 +2,8 @@
 
 Blacklake uses YAML configuration files stored in the `.bl/` directory.
 
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Environment variables alone do not initialize a repository. See [Configuration](../configuration.md) and [Installation](../installation.md).
+
 ## Configuration File Location
 
 - Default: `.bl/config.yaml` in your repository root

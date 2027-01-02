@@ -4,7 +4,6 @@ A **git-like data storage and retrieval system** for S3-compatible object stores
 
 **Rust sibling:** [s3-rust-data-portal](https://sempervent.github.io/s3-rust-data-portal/) — see docs for [dataset version restore](https://sempervent.github.io/blacklake/tutorials/restore-dataset-version/).
 
-[![PyPI version](https://badge.fury.io/py/blacklake.svg)](https://badge.fury.io/py/blacklake)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![Documentation](https://img.shields.io/badge/docs-latest-blue.svg)](https://sempervent.github.io/blacklake)
 [![Tests](https://github.com/sempervent/blacklake/workflows/CI/badge.svg)](https://github.com/sempervent/blacklake/actions)
@@ -70,15 +69,20 @@ In 0.1.0, `blacklake add` and `blacklake commit` print success and do **not** pe
 
 ## Installation
 
-```bash
-# Install with server extras
-uv add blacklake[server]
+The PyPI distribution `blacklake` is unpublished. `pip install blacklake` finds no matching distribution, and GitHub Releases are empty. The Docker Hub repository `sempervent/blacklake` is also unpublished.
 
-# Or install from source
+Install from a source clone. The CLI currently requires the `[metadata]` extra because that extra declares `watchdog`. `pip install -e ".[dev]"` does not expose a working CLI.
+
+```bash
 git clone https://github.com/sempervent/blacklake.git
 cd blacklake
-uv pip install -e ".[server]"
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[metadata]"
+blacklake --version
 ```
+
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. See [Installation](https://sempervent.github.io/blacklake/installation/).
 
 ## Documentation
 
@@ -94,11 +98,11 @@ uv pip install -e ".[server]"
 Run the optional FastAPI server with PostgreSQL backend:
 
 ```bash
-# Install server dependencies
-pip install "blacklake[server]"
+# From a source clone; PyPI `blacklake[server]` is unpublished
+pip install -e ".[server,metadata]"
 
-# Start with Docker Compose
-docker-compose up
+# Start supporting services with Docker Compose from the clone
+docker compose up
 ```
 
 API will be available at http://localhost:8000
@@ -112,8 +116,8 @@ API will be available at http://localhost:8000
 git clone https://github.com/sempervent/blacklake.git
 cd blacklake
 
-# Install development dependencies
-pip install -e ".[dev]"
+# Install development dependencies plus the extra currently required for the CLI
+pip install -e ".[dev,metadata]"
 ```
 
 ### Run Tests

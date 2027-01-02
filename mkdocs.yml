@@ -140,7 +140,7 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/sempervent/blacklake
     - icon: fontawesome/brands/python
-      link: https://pypi.org/project/blacklake/
+      link: https://www.python.org/downloads/
   version:
     provider: mike
     default: latest

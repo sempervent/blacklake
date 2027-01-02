@@ -11,9 +11,13 @@ The blacklake server provides a REST API for managing repositories, commits, and
 
 ## Installation
 
+The PyPI distribution `blacklake` is unpublished, so `pip install "blacklake[server]"` fails. From a source clone:
+
 ```bash
-pip install "blacklake[server]"
+pip install -e ".[server,metadata]"
 ```
+
+See [Installation](../installation.md).
 
 ## Running the Server
 

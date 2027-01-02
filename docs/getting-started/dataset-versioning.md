@@ -1,6 +1,6 @@
 # Dataset versioning and semantic metadata (Python Blacklake)
 
-**Python Blacklake** (`pip install blacklake`, CLI `blacklake`) is the Python implementation of a git-like layer on S3-compatible object storage with **JSON-LD** metadata (Dublin Core, FOAF, OWL) and optional SHACL validation.
+**Python Blacklake** (CLI `blacklake`) is the Python implementation of a git-like layer on S3-compatible object storage with **JSON-LD** metadata (Dublin Core, FOAF, OWL) and optional SHACL validation. The PyPI distribution `blacklake` is unpublished; install from a source clone with the `[metadata]` extra. See [Installation](../installation.md).
 
 The **[Rust Blacklake](https://sempervent.github.io/s3-rust-data-portal/)** project (s3-rust-data-portal) targets the same problem domain with a different stack and CLI. Use this site for Python; use the Rust portal for that toolchain.
 
@@ -38,8 +38,8 @@ Follow the verified end-to-end example:
 
 Verified locally for portfolio documentation:
 
-- Editable / wheel install exposes `blacklake` on `PATH`
-- `blacklake init`, `meta init`, `meta add`, `meta validate --all`
+- Source install with `[metadata]` exposes `blacklake` on `PATH`
+- `blacklake init` with `--s3-endpoint` and `--s3-bucket`, plus `meta init`, `meta add`, `meta validate --all`
 - `status`, `log`, `branch`, `checkout` (local refs; `log` after `init` shows the initial commit)
 - Content store: `ObjectStore.store_blob` / `retrieve_blob_content(sha256)`
 
