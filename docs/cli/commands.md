@@ -1,5 +1,18 @@
 # CLI Commands
 
+**Python Blacklake** 0.1.0 command notes. The verified first path is [Restore a dataset version](../tutorials/restore-dataset-version.md).
+
+## 0.1.0 CLI limits (read before copying commands)
+
+- `blacklake add` and `blacklake commit` print success and do **not** persist a new dataset revision.
+- `blacklake status` returns empty staged, modified, and untracked lists.
+- `blacklake push` and `blacklake pull` are stubs. They print success-like text and do not transfer objects.
+- `blacklake search` prints that search is not yet implemented.
+- `blacklake index` is a stub. It prints success-like text and does not index into Solr.
+- There is no `merge` or `clone` command.
+
+See [CLI notes](../quickstart.md) and the generated [CLI reference](index.md).
+
 ## Repository Management
 
 ### init
@@ -7,10 +20,14 @@
 Initialize a new blacklake repository in the current directory.
 
 ```bash
-blacklake init
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
 ```
 
-Creates a `.bl/` directory with configuration templates.
+`init` requires S3 endpoint and bucket flags. It creates a `.bl/` directory.
 
 ### status
 
@@ -20,26 +37,24 @@ Show the current status of the working tree.
 blacklake status
 ```
 
+In 0.1.0 this reports empty staged, modified, and untracked lists.
+
 ## File Operations
 
 ### add
 
-Add file(s) to the staging area.
+The command exists and prints staging text. It does **not** stage file bytes into `.bl/objects/` in 0.1.0.
 
 ```bash
-# Add a single file
 blacklake add myfile.txt
-
-# Add multiple files
 blacklake add file1.txt file2.txt
-
-# Add all files
-blacklake add .
 ```
+
+There is no working “add all files” behavior. `blacklake add .` still only prints stub staging text.
 
 ### commit
 
-Commit staged changes with a message.
+The command exists and prints success. It does **not** persist a new dataset revision in 0.1.0.
 
 ```bash
 blacklake commit -m "Your commit message"
@@ -47,18 +62,18 @@ blacklake commit -m "Your commit message"
 
 Options:
 - `-m, --message TEXT`: Commit message (required)
+- `--author TEXT`: Commit author (format: `Name <email>`)
+
+After `commit`, `log` still shows the initial commit created by `init`.
 
 ## Remote Operations
 
 ### push
 
-Push commits to remote object storage.
+Stub in 0.1.0. Prints success-like text and does not transfer objects.
 
 ```bash
-# Push to default remote (origin) and branch (main)
 blacklake push
-
-# Push to specific remote and branch
 blacklake push --remote myremote mybranch
 ```
 
@@ -67,13 +82,10 @@ Options:
 
 ### pull
 
-Pull commits from remote object storage.
+Stub in 0.1.0. Prints success-like text and does not transfer objects.
 
 ```bash
-# Pull from default remote (origin) and branch (main)
 blacklake pull
-
-# Pull from specific remote and branch
 blacklake pull --remote myremote mybranch
 ```
 
@@ -87,34 +99,39 @@ Options:
 Show commit history.
 
 ```bash
-# Show last 10 commits
 blacklake log
-
-# Show last 20 commits
 blacklake log --limit 20
+blacklake log --oneline
 ```
 
 Options:
 - `--limit INTEGER`: Number of commits to show (default: 10)
+- `--oneline`: Show one line per commit
+
+After `init`, `log` shows the initial commit. 0.1.0 `commit` does not append a dataset revision to that history.
 
 ## Search (Solr Integration)
 
 ### search
 
-Search for data using Solr.
+The command exists. In 0.1.0 it prints that search is not yet implemented.
 
 ```bash
 blacklake search "query terms"
 ```
 
-Requires Solr to be configured in `.bl/config.yaml`.
+Solr-backed discovery needs the optional server stack. See [Solr](../search/solr.md) and [FAQ](../community/faq.md).
 
 ### index
 
-Index data into Solr for searching.
+Stub in 0.1.0. Prints success-like text and does not index into Solr.
 
 ```bash
 blacklake index mydata.json
 ```
 
-Requires Solr to be configured in `.bl/config.yaml`.
+## Next steps
+
+- [Restore a dataset version](../tutorials/restore-dataset-version.md)
+- [CLI notes](../quickstart.md)
+- [CLI reference](index.md)

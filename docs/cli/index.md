@@ -1,10 +1,25 @@
 # CLI Reference
 
-Complete documentation for all Blacklake CLI commands.
+Command flags for the **Python Blacklake** 0.1.0 CLI. The verified first path is [Restore a dataset version](../tutorials/restore-dataset-version.md).
+
+## 0.1.0 CLI limits (read before copying commands)
+
+These limits apply to every example on this page:
+
+- `blacklake add` and `blacklake commit` print success and do **not** persist a new dataset revision.
+- `blacklake status` returns empty staged, modified, and untracked lists.
+- `blacklake push` and `blacklake pull` are stubs. They print success-like text and do not transfer objects.
+- `blacklake index` is a stub. It prints success-like text and does not index into Solr.
+- `blacklake search` prints that search is not yet implemented.
+- There is no `merge` or `clone` command in 0.1.0.
+
+Printed success from `add`, `commit`, `push`, `pull`, or `index` is **not** evidence that a dataset revision was stored or that objects reached S3.
+
+See [CLI notes](../quickstart.md). Do not treat the workflow at the bottom of older notes as a working 0.1.0 tutorial.
 
 ## Overview
 
-Blacklake provides a comprehensive command-line interface for managing data repositories with semantic metadata. All commands follow git-like conventions for familiarity.
+Blacklake provides a command-line interface for local repository setup, metadata, and refs. Several git-like commands are present and unfinished in 0.1.0.
 
 ## Command Structure
 
@@ -18,8 +33,6 @@ blacklake [GLOBAL_OPTIONS] COMMAND [COMMAND_OPTIONS] [ARGUMENTS]
 |--------|-------------|
 | `--version` | Show version and exit |
 | `--help` | Show help and exit |
-| `--verbose` | Enable verbose output |
-| `--quiet` | Suppress output except errors |
 
 ## Available Commands
 
@@ -68,147 +81,103 @@ blacklake init [OPTIONS]
 
 **Options:**
 - `--bare` - Create bare repository
-- `--s3-endpoint` - S3 endpoint URL
-- `--s3-bucket` - S3 bucket name
+- `--s3-endpoint` - S3 endpoint URL (required)
+- `--s3-bucket` - S3 bucket name (required)
 - `--s3-region` - S3 region (default: us-east-1)
 - `--s3-access-key` - S3 access key
 - `--s3-secret-key` - S3 secret key
 
 **Examples:**
 ```bash
-# Initialize with MinIO
+# Disposable local flags, matching the restore walkthrough
 blacklake init \
-  --s3-endpoint http://localhost:9000 \
-  --s3-bucket my-data \
-  --s3-access-key minioadmin \
-  --s3-secret-key minioadmin
-
-# Initialize with AWS S3
-blacklake init \
-  --s3-endpoint https://s3.amazonaws.com \
-  --s3-bucket company-data-lake \
-  --s3-region us-west-2
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
 ```
 
-**Expected Output:**
-```
-✓ Initialized empty blacklake repository in .bl/
-```
+On success the CLI prints that an empty repository was initialized in `.bl/`.
 
 #### `blacklake status`
 
 Show working tree status.
 
 ```bash
-blacklake status [OPTIONS]
-```
-
-**Options:**
-- `--porcelain` - Machine-readable output
-- `--short` - Short format output
-
-**Examples:**
-```bash
-# Show status
 blacklake status
-
-# Machine-readable format
-blacklake status --porcelain
 ```
 
-**Expected Output:**
-```
-On branch main
-Changes to be committed:
-  data.csv (new file)
-
-Untracked files:
-  README.md
-```
+0.1.0 does not accept `--porcelain` or `--short`. `get_working_tree_status` returns empty staged, modified, and untracked lists, so `status` reports a clean tree even after `add`.
 
 ### File Operations
 
 #### `blacklake add`
 
-Add files to the staging area.
+Prints that files were added to the staging area.
 
 ```bash
-blacklake add [OPTIONS] PATH...
+blacklake add PATH...
 ```
 
-**Options:**
-- `--all` - Add all files
-- `--force` - Force add ignored files
+**0.1.0 behavior:** prints staging text. Does not stage file bytes into `.bl/objects/`. There is no `--all` or `--force` flag.
 
-**Examples:**
+**Example:**
 ```bash
-# Add specific file
 blacklake add data.csv
-
-# Add all files
-blacklake add --all
-
-# Add multiple files
-blacklake add data.csv metadata.json
 ```
 
-**Expected Output:**
-```
-✓ Added data.csv to staging area
-```
+Do not treat the success printout as proof that a file was staged.
 
 #### `blacklake rm`
 
-Remove files from working tree and staging area.
+Prints that files were removed from the staging area.
 
 ```bash
-blacklake rm [OPTIONS] PATH...
+blacklake rm PATH...
 ```
 
-**Options:**
-- `--cached` - Remove from staging area only
-- `--force` - Force removal
-
-**Examples:**
-```bash
-# Remove file
-blacklake rm data.csv
-
-# Remove from staging only
-blacklake rm --cached data.csv
-```
-
-**Expected Output:**
-```
-✓ Removed data.csv
-```
+**0.1.0 behavior:** stub removal. There is no `--cached` or `--force` flag.
 
 #### `blacklake commit`
 
-Record changes to the repository.
+Prints that changes were committed.
 
 ```bash
-blacklake commit [OPTIONS] -m MESSAGE
+blacklake commit -m MESSAGE
 ```
 
 **Options:**
 - `-m, --message` - Commit message (required)
-- `--author` - Override author
-- `--email` - Override email
+- `--author` - Commit author (format: `Name <email>`)
 
-**Examples:**
+**0.1.0 behavior:** prints success and does **not** persist a new dataset revision. After `commit`, `log` still shows the initial commit created by `init`. There is no `--email` flag.
+
+**Example:**
 ```bash
-# Simple commit
 blacklake commit -m "Add sales data"
-
-# Commit with author
-blacklake commit -m "Add sales data" --author "Data Team" --email "data@company.com"
 ```
 
-**Expected Output:**
+Do not treat the success printout as proof that a revision was stored.
+
+### Remote Operations
+
+#### `blacklake push` / `blacklake pull`
+
+```bash
+blacklake push [--remote origin] [branch]
+blacklake pull [--remote origin] [branch]
 ```
-✓ Changes committed
+
+**0.1.0 behavior:** stubs. They print success-like text and do not transfer objects.
+
+#### `blacklake search` / `blacklake index`
+
+```bash
+blacklake search QUERY
+blacklake index PATH
 ```
+
+**0.1.0 behavior:** `search` prints that search is not yet implemented. `index` prints success-like text and does not index into Solr. See [Solr](../search/solr.md) and [FAQ](../community/faq.md).
 
 ### Metadata Commands
 
@@ -226,11 +195,6 @@ Initialize metadata system.
 
 ```bash
 blacklake meta init
-```
-
-**Expected Output:**
-```
-✓ Metadata system initialized
 ```
 
 #### `blacklake meta add`
@@ -252,10 +216,8 @@ blacklake meta add [OPTIONS] PATH
 
 **Examples:**
 ```bash
-# Add metadata interactively
 blacklake meta add data.csv --title "Sales Data"
 
-# Add full metadata
 blacklake meta add data.csv \
   --title "Sales Data 2024" \
   --description "Q1-Q4 sales data" \
@@ -266,36 +228,17 @@ blacklake meta add data.csv \
   --license "https://creativecommons.org/licenses/by/4.0/"
 ```
 
-**Expected Output:**
-```
-✓ Metadata added for data.csv
-```
-
 #### `blacklake meta validate`
 
-Validate metadata using SHACL shapes.
+Validate metadata.
 
 ```bash
-blacklake meta validate [OPTIONS] [FILE]
-```
-
-**Options:**
-- `--all` - Validate all metadata
-- `--format` - Output format (json, text)
-
-**Examples:**
-```bash
-# Validate specific file
-blacklake meta validate data.csv.meta.jsonld
-
-# Validate all metadata
 blacklake meta validate --all
 ```
 
-**Expected Output:**
-```
-✓ Metadata is valid
-```
+**Options:**
+- `--all` - Validate all metadata files
+- `--policy` - Policy to validate against
 
 #### `blacklake meta export`
 
@@ -306,76 +249,22 @@ blacklake meta export [OPTIONS]
 ```
 
 **Options:**
-- `--format` - Export format (ttl, nquads, jsonld)
+- `--format` - Export format (`ttl`, `nquads`, `jsonld`)
 
-**Examples:**
-```bash
-# Export as Turtle
-blacklake meta export --format ttl
+## Verified 0.1.0 path
 
-# Export as N-Quads
-blacklake meta export --format nquads
-```
+Do not copy `add` / `commit` / `push` / `search` as a complete workflow. Follow [Restore a dataset version](../tutorials/restore-dataset-version.md):
 
-**Expected Output:**
-```
-@prefix bl: <https://sempervent.github.io/blacklake/ns#> .
-@prefix dct: <http://purl.org/dc/terms/> .
+1. `blacklake init` with S3 endpoint and bucket flags
+2. `blacklake meta init` and `blacklake meta add`
+3. Store and retrieve bytes by SHA-256 through the Python object store
 
-bl:obj:sha256:abc123... a dct:Dataset ;
-  dct:title "Sales Data 2024" ;
-  dct:creator [ a foaf:Person ;
-    foaf:name "Data Team" ;
-    foaf:mbox <mailto:data@company.com> ] .
-```
-
-## Exit Codes
-
-| Code | Description |
-|------|-------------|
-| `0` | Success |
-| `1` | General error |
-| `2` | Configuration error |
-| `3` | Network error |
-| `4` | Validation error |
-
-## Examples
-
-### Complete Workflow
-
-```bash
-# Initialize repository
-blacklake init --s3-endpoint http://localhost:9000 --s3-bucket my-data
-
-# Add metadata to file
-blacklake meta add data.csv --title "Sales Data" --creator "Data Team"
-
-# Stage and commit
-blacklake add data.csv
-blacklake commit -m "Add sales data with metadata"
-
-# Push to remote
-blacklake push origin main
-
-# Search data
-blacklake search "sales"
-```
-
-### Batch Operations
-
-```bash
-# Add multiple files with metadata
-for file in *.csv; do
-  blacklake meta add "$file" --title "$(basename "$file" .csv)" --creator "Data Team"
-  blacklake add "$file"
-done
-
-blacklake commit -m "Add multiple datasets"
-blacklake push origin main
-```
+Metadata-only steps are also on [Ingest dataset metadata](../tutorials/ingest-dataset.md).
 
 ## Next Steps
 
-- **[Server API](server/api.md)** - REST API documentation
-- **[Metadata Model](metadata/model.md)** - Understanding semantic metadata
-- **[Architecture](architecture/overview.md)** - How Blacklake works
+- **[Restore a dataset version](../tutorials/restore-dataset-version.md)** - Verified first path
+- **[CLI notes](../quickstart.md)** - 0.1.0 stub and non-persisting command limits
+- **[Server API](../server/api.md)** - REST API documentation
+- **[Metadata Model](../metadata/model.md)** - Understanding semantic metadata
+- **[Architecture](../architecture/overview.md)** - How Blacklake works

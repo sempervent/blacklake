@@ -3,6 +3,16 @@
 !!! note "Not logical dataset version restore"
     This page documents **PostgreSQL disaster recovery** (pgBackRest, PITR, stanza restore). To **restore a prior dataset revision** by content hash or commit, use [Restore a dataset version](../tutorials/restore-dataset-version.md). Database backup does not substitute for content-addressed retrieval in `.bl/objects/`.
 
+## 0.1.0 CLI limits (read before copying Blacklake commands)
+
+pgBackRest commands on this page are database operations. Blacklake CLI registration is a separate, unfinished path:
+
+- `blacklake add` and `blacklake commit` print success and do **not** persist a dataset revision.
+- `blacklake push` is a stub. It prints success-like text and does not transfer objects.
+- `blacklake search` prints that search is not yet implemented.
+
+Printed success from those commands is **not** evidence that a backup manifest was versioned, pushed, or found. See [CLI notes](../quickstart.md).
+
 pgBackRest provides reliable, compressed, and encrypted backups for PostgreSQL with integration into Blacklake's metadata system.
 
 ## Architecture
@@ -156,16 +166,13 @@ cat > "$blmeta" <<EOF
 }
 EOF
 
-# Register in Blacklake
+# Register metadata in Blacklake. meta add is the 0.1.0 metadata path.
+# add / commit / push print success-like text and do not persist or transfer a revision.
 blacklake meta add "$manifest_file" \
     --title "Postgres full backup ${ts}" \
     --description "pgBackRest full backup with WAL, stanza blacklake" \
     --creator "pgBackRest Backup System" \
     --keywords "backup,postgres,pgbackrest,blacklake"
-
-blacklake add "$manifest_file"
-blacklake commit -m "backup: full ${ts}"
-blacklake push
 ```
 
 ### Automated Scheduling
@@ -228,12 +235,12 @@ pgbackrest --stanza=blacklake info --output=json
 ```
 
 ### Blacklake Metadata
-```bash
-# List backup metadata
-blacklake search "backup postgres"
 
-# Get specific backup info
-blacklake meta export --format json | jq '.backup'
+0.1.0 `blacklake search` prints that search is not yet implemented. It does not list backup metadata.
+
+```bash
+# Export metadata written by meta add
+blacklake meta export --format jsonld
 ```
 
 ### Health Checks

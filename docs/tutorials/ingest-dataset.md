@@ -1,24 +1,37 @@
-# Ingest Dataset Tutorial
+# Ingest dataset metadata
 
-Complete walkthrough for ingesting a dataset with metadata, validation, indexing, and search.
+**Python Blacklake** 0.1.0 can initialize a local repo and attach JSON-LD metadata. It does **not** yet persist a dataset revision through `add` / `commit`, and CLI `index` / `search` are stubs.
 
-## Overview
+The verified first path is [Restore a dataset version](restore-dataset-version.md). Use that walkthrough to store bytes by SHA-256 and retrieve them after the working file changes.
 
-This tutorial demonstrates the complete workflow for ingesting a dataset into Blacklake:
+## 0.1.0 CLI limits (read before copying commands)
 
-1. **Prepare Dataset** - Create sample data
-2. **Add Metadata** - Describe the dataset semantically
-3. **Validate Metadata** - Ensure quality with SHACL
-4. **Commit Changes** - Version the dataset
-5. **Index for Search** - Make it discoverable
-6. **Search Dataset** - Find it later
+- `blacklake add` and `blacklake commit` print success and do **not** persist a new dataset revision.
+- `blacklake status` returns empty staged, modified, and untracked lists.
+- `blacklake push` / `blacklake pull` / `blacklake index` print success-like text and do not transfer objects or index into Solr.
+- `blacklake search` prints that search is not yet implemented.
+- There is no `blacklake merge` or `blacklake clone` command in 0.1.0.
 
-## Step 1: Prepare Dataset
+Printed success from those commands is **not** evidence that a dataset was ingested, committed, indexed, or found.
+
+See [CLI notes](../quickstart.md) for the same limits.
+
+## What this page covers
+
+This page shows a disposable ingest of **metadata** for a sample CSV:
+
+1. Prepare a sample file
+2. Initialize a local repo
+3. Attach JSON-LD metadata
+4. Validate metadata
+
+Byte-level storage and restore use the object-store path in [Restore a dataset version](restore-dataset-version.md). Do not treat `add` / `commit` / `index` / `search` as that path.
+
+## Step 1: Prepare dataset
 
 Create a sample dataset:
 
 ```bash
-# Create sample sales data
 cat > sales-2024.csv << EOF
 date,product,revenue,units
 2024-01-15,Laptop,1500.00,1
@@ -29,29 +42,21 @@ date,product,revenue,units
 EOF
 ```
 
-## Step 2: Initialize Repository
+## Step 2: Initialize repository
+
+`blacklake init` requires S3 endpoint and bucket flags. The values below are disposable local placeholders, matching the restore walkthrough.
 
 ```bash
-# Initialize Blacklake repository
 blacklake init \
-  --s3-endpoint http://localhost:9000 \
-  --s3-bucket blacklake-data \
-  --s3-access-key minioadmin \
-  --s3-secret-key minioadmin
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-ingest \
+  --s3-access-key local \
+  --s3-secret-key local
 
-# Initialize metadata system
 blacklake meta init
 ```
 
-**Expected Output:**
-```
-✓ Initialized empty blacklake repository in .bl/
-✓ Metadata system initialized
-```
-
-## Step 3: Add Metadata
-
-Add comprehensive metadata to the dataset:
+## Step 3: Add metadata
 
 ```bash
 blacklake meta add sales-2024.csv \
@@ -64,206 +69,79 @@ blacklake meta add sales-2024.csv \
   --license "https://company.com/license"
 ```
 
-**Expected Output:**
-```
-✓ Metadata added for sales-2024.csv
-```
+`meta add` writes object metadata under `.bl/objects/` using the file content hash. It does not create a dataset commit.
 
-## Step 4: Validate Metadata
-
-Ensure metadata quality:
+## Step 4: Validate metadata
 
 ```bash
-# Validate the metadata
-blacklake meta validate sales-2024.csv.meta.jsonld
+blacklake meta validate --all
 ```
 
-**Expected Output:**
-```
-✓ Metadata is valid
-```
+`meta validate --all` is the tested 0.1.0 validation surface. See [Dataset versioning](../getting-started/dataset-versioning.md).
 
-## Step 5: Stage and Commit
+## Store bytes for later restore
+
+To keep the CSV bytes for later retrieval, follow [Restore a dataset version](restore-dataset-version.md). That walkthrough stores and retrieves blobs through the Python object store.
+
+Do **not** copy these 0.1.0 CLI commands as a substitute:
 
 ```bash
-# Add file to staging
+# These commands exist in 0.1.0 and print text.
+# They do not persist a dataset revision or index/search Solr.
 blacklake add sales-2024.csv
-
-# Check status
-blacklake status
-```
-
-**Expected Output:**
-```
-On branch main
-Changes to be committed:
-  sales-2024.csv (new file)
-
-Untracked files:
-  (none)
-```
-
-```bash
-# Commit changes
 blacklake commit -m "Add Q1 2024 sales data with metadata"
-```
-
-**Expected Output:**
-```
-✓ Changes committed
-```
-
-## Step 6: Index for Search
-
-Make the dataset discoverable:
-
-```bash
-# Index the dataset
 blacklake index sales-2024.csv
-```
-
-**Expected Output:**
-```
-Indexing: sales-2024.csv
-✓ Data indexed
-```
-
-## Step 7: Search Dataset
-
-Find the dataset using search:
-
-```bash
-# Search for sales data
 blacklake search "sales revenue"
-
-# Search by year
-blacklake search "2024"
-
-# Search by product
-blacklake search "laptop mouse"
 ```
 
-**Expected Output:**
-```
-Searching for: sales revenue
-Found 1 result:
-- sales-2024.csv: Sales Data 2024 (Daily sales data for Q1 2024 including product, revenue, and units sold)
-```
+After `add`, `blacklake status` still reports empty staged lists. After `commit`, `blacklake log` still shows only the initial commit created by `init`.
 
-## Step 8: View Metadata
+## Multiple files
 
-Inspect the metadata:
+You can attach metadata to more than one CSV:
 
 ```bash
-# View metadata as JSON-LD
-blacklake meta export --format jsonld
-```
-
-**Expected Output:**
-```json
-{
-  "@context": "../contexts/blacklake.context.jsonld",
-  "@graph": [
-    {
-      "id": "bl:obj:sha256:abc123...",
-      "type": ["Object", "dcterms:Dataset"],
-      "title": "Sales Data 2024",
-      "description": "Daily sales data for Q1 2024 including product, revenue, and units sold",
-      "creator": {
-        "id": "urn:uuid:...",
-        "type": "Person",
-        "name": "Sales Team",
-        "mbox": "mailto:sales@company.com"
-      },
-      "subject": ["sales", "revenue", "products", "2024", "q1"],
-      "rights": "Internal Use Only",
-      "license": {
-        "id": "https://company.com/license"
-      }
-    }
-  ]
-}
-```
-
-## Advanced Workflow
-
-### Multiple Datasets
-
-```bash
-# Add multiple datasets
 for dataset in sales-*.csv; do
   blacklake meta add "$dataset" \
     --title "$(basename "$dataset" .csv)" \
     --creator "Sales Team" \
     --email "sales@company.com"
-  blacklake add "$dataset"
 done
-
-blacklake commit -m "Add multiple sales datasets"
 ```
 
-### Branching Workflow
+A loop that then runs `blacklake add` and `blacklake commit` still does not persist dataset revisions in 0.1.0.
+
+## Branching
+
+Local branch names can be created and checked out:
 
 ```bash
-# Create feature branch
 blacklake branch feature/new-analysis
-
-# Switch to branch
 blacklake checkout feature/new-analysis
-
-# Add analysis results
-blacklake meta add analysis-results.csv \
-  --title "Sales Analysis Results" \
-  --creator "Analytics Team"
-
-blacklake add analysis-results.csv
-blacklake commit -m "Add sales analysis results"
-
-# Merge back to main
-blacklake checkout main
-blacklake merge feature/new-analysis
 ```
 
-### Validation Workflow
-
-```bash
-# Validate all metadata
-blacklake meta validate --all
-
-# Expected output
-✓ Validated 5 files, 0 errors
-```
+0.1.0 has no `blacklake merge` command. See [Branch and Merge](branch-and-merge.md).
 
 ## Troubleshooting
 
-### Common Issues
+**Metadata validation fails**
 
-**Metadata Validation Fails**
 ```bash
-# Check specific validation errors
-blacklake meta validate sales-2024.csv.meta.jsonld --format json
+blacklake meta validate --all
 ```
 
-**Search Returns No Results**
-```bash
-# Re-index the data
-blacklake index sales-2024.csv --force
+**Need to retrieve prior bytes**
 
-# Check Solr connection
-curl http://localhost:8983/solr/blacklake/admin/ping
-```
+Use the content hash from [Restore a dataset version](restore-dataset-version.md). CLI `search` does not return catalog hits in 0.1.0.
 
-**Commit Fails**
-```bash
-# Check repository status
-blacklake status
+**CLI printed success after add or commit**
 
-# Check S3 connection
-curl http://localhost:9000/minio/health/live
-```
+That printout does not mean a revision was stored. Check [CLI notes](../quickstart.md).
 
 ## Next Steps
 
-- **[Branch and Merge](branch-and-merge.md)** - Multi-branch data workflows
-- **[Metadata Model](../metadata/model.md)** - Understanding semantic metadata
-- **[CLI Reference](../cli/index.md)** - Complete command documentation
+- **[Restore a dataset version](restore-dataset-version.md)** — verified 0.1.0 path
+- **[CLI notes](../quickstart.md)** — stub and non-persisting command limits
+- **[Branch and Merge](branch-and-merge.md)** — local branches; no merge or clone command
+- **[Metadata Model](../metadata/model.md)** — JSON-LD shape
+- **[CLI Reference](../cli/index.md)** — command flags

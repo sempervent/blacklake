@@ -63,22 +63,10 @@ curl http://localhost:8000/health/db  # Application health
 
 ## Quick Start
 
-```bash
-# Install with uv
-uv add blacklake[server]
+Start with the verified restore walkthrough in the docs:
+[Restore a dataset version](https://sempervent.github.io/blacklake/tutorials/restore-dataset-version/).
 
-# Initialize repository
-blacklake init --s3-endpoint http://localhost:9000 --s3-bucket my-data
-
-# Add metadata to a file
-blacklake meta add dataset.csv --title "Sales Data" --creator "Data Team"
-
-# Commit changes
-blacklake commit -m "Add sales dataset"
-
-# Inspect history (push/pull are stubs in 0.1.0)
-blacklake log --oneline
-```
+In 0.1.0, `blacklake add` and `blacklake commit` print success and do **not** persist a dataset revision. `push` / `pull` / `index` / `search` are stubs. See [CLI notes](https://sempervent.github.io/blacklake/quickstart/).
 
 ## Installation
 
@@ -95,7 +83,8 @@ uv pip install -e ".[server]"
 ## Documentation
 
 - **[📖 Full Documentation](https://sempervent.github.io/blacklake)** - Complete guides and API reference
-- **[🚀 Quickstart](https://sempervent.github.io/blacklake/quickstart/)** - Get running in 5 minutes
+- **[Restore a dataset version](https://sempervent.github.io/blacklake/tutorials/restore-dataset-version/)** - Verified first path
+- **[CLI notes](https://sempervent.github.io/blacklake/quickstart/)** - 0.1.0 command limits
 - **[⚙️ Configuration](https://sempervent.github.io/blacklake/configuration/)** - Set up your environment
 - **[🔧 CLI Reference](https://sempervent.github.io/blacklake/cli/)** - Complete command documentation
 - **[🌐 API Reference](https://sempervent.github.io/blacklake/server/api/)** - REST API documentation

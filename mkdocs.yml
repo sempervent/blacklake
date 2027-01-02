@@ -96,9 +96,9 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Dataset versioning: getting-started/dataset-versioning.md
   - Restore dataset version: tutorials/restore-dataset-version.md
-  - Quickstart: quickstart.md
+  - Dataset versioning: getting-started/dataset-versioning.md
+  - CLI notes: quickstart.md
   - Installation: installation.md
   - Configuration: configuration.md
   - CLI: cli/index.md
