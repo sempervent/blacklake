@@ -1,288 +1,147 @@
 # Installation
 
-Install Blacklake with minimal dependencies using modern Python tooling.
+Install **Python Blacklake** from a source clone. The verified first path after a working CLI is [Restore a dataset version](tutorials/restore-dataset-version.md).
+
+**Related project:** [Blacklake (Rust) / s3-rust-data-portal](https://sempervent.github.io/s3-rust-data-portal/) uses a different toolchain. This page covers **Python Blacklake** only.
 
 ## Requirements
 
 - **Python**: 3.12 or higher
-- **Package Manager**: [uv](https://docs.astral.sh/uv/) (recommended) or pip
+- **Git**
+- **Package manager**: pip or [uv](https://docs.astral.sh/uv/)
 - **Platform**: Linux, macOS, Windows
 
-## Quick Install
+## Unpublished packages and images
 
-### Using uv (Recommended)
+!!! warning "PyPI package is unpublished"
+    The distribution name `blacklake` is not published on PyPI. `https://pypi.org/pypi/blacklake/json` returns HTTP 404, and `pip install blacklake` fails with `No matching distribution found for blacklake`. GitHub Releases for this repository are empty. Commands such as `pip install blacklake`, `pip install "blacklake[server]"`, `uv add blacklake`, and `uv pip install blacklake` do **not** install this project.
 
-```bash
-# Install with server extras
-uv add blacklake[server]
+!!! warning "Docker Hub image is unpublished"
+    `https://hub.docker.com/v2/repositories/sempervent/blacklake/` returns HTTP 404. `docker pull sempervent/blacklake:latest` does not retrieve an image. Use a source install for the CLI. Local Compose files in the repository start supporting services; they are not a substitute for a published application image.
 
-# Or install specific extras
-uv add blacklake[server,docs]
-```
+## Working 0.1.0 install (from source)
 
-### Using pip
+The CLI entry point imports metadata code that currently requires `watchdog`. That package is declared only in the `[metadata]` extra. Core dependencies and the `[dev]` extra omit it.
 
-```bash
-# Install with server extras
-pip install blacklake[server]
-
-# Or install specific extras
-pip install blacklake[server,docs]
-```
-
-## Installation Options
-
-### Core Installation
+A clone followed by `pip install -e ".[dev]"` can succeed and still leave `blacklake --version` failing with `ModuleNotFoundError: No module named 'watchdog'`. Include `[metadata]` so the CLI can start.
 
 ```bash
-# Minimal installation (CLI only)
-uv add blacklake
+git clone https://github.com/sempervent/blacklake.git
+cd blacklake
+python3.12 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[metadata]"
+blacklake --version
 ```
 
-**Includes:**
-- CLI commands (`blacklake init`, `add`, `commit`, etc.)
-- Object storage and repository management
-- Metadata system (JSON-LD, Dublin Core, FOAF, OWL)
-- S3-compatible storage
+Expected output:
 
-### Server Installation
+```
+blacklake, version 0.1.0
+```
+
+The same extra works with uv after the clone:
 
 ```bash
-# Full server installation
-uv add blacklake[server]
+uv pip install -e ".[metadata]"
 ```
 
-**Additional includes:**
-- FastAPI server
-- PostgreSQL database support
-- Alembic migrations
-- Solr search integration
-
-### Development Installation
+For development tools plus a working CLI:
 
 ```bash
-# Development with all extras
-uv add blacklake[server,dev,docs]
+pip install -e ".[dev,metadata]"
 ```
 
-**Additional includes:**
-- Testing framework (pytest)
-- Code quality tools (ruff, mypy)
-- Documentation tools (mkdocs)
-- Pre-commit hooks
+For the optional FastAPI/Solr extras plus a working CLI, install from the same clone:
 
-## Platform-Specific Notes
+```bash
+pip install -e ".[server,metadata]"
+```
+
+Do not run `uv add blacklake` or `pip install blacklake` expecting a registry package. Those commands look up an unpublished distribution.
+
+## Init flags after install
+
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Bare `blacklake init` prints `Error: S3 endpoint and bucket are required` and does not create `.bl/`. Setting only `S3_ENDPOINT` / `S3_BUCKET` environment variables does not satisfy init.
+
+Disposable local flags used by the restore walkthrough:
+
+```bash
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
+```
+
+Then continue with [Restore a dataset version](tutorials/restore-dataset-version.md). Read [CLI notes](quickstart.md) before copying `add` / `commit` / `push` / `index` / `search`.
+
+## Optional extras in `pyproject.toml`
+
+These extras exist in the source tree. They are installable from the clone, not from PyPI:
+
+| Extra | Role in 0.1.0 |
+|-------|----------------|
+| `metadata` | Includes `watchdog`, currently required for `blacklake --version` |
+| `dev` | Tests, lint, and type checking. Does **not** include `watchdog` |
+| `server` | FastAPI, PostgreSQL, and Solr client libraries |
+| `docs` | MkDocs and documentation generators |
+
+## Platform notes
+
+Install Python 3.12+, Git, and a virtual environment first. Then use the source-install commands above.
 
 ### Linux
 
 ```bash
-# Ubuntu/Debian
 sudo apt-get update
-sudo apt-get install python3.12 python3.12-venv
-
-# Install uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Install Blacklake
-uv add blacklake[server]
+sudo apt-get install python3.12 python3.12-venv git
 ```
 
 ### macOS
 
 ```bash
-# Using Homebrew
-brew install python@3.12
-brew install uv
-
-# Install Blacklake
-uv add blacklake[server]
+brew install python@3.12 uv
 ```
 
 ### Windows
 
 ```powershell
-# Using winget
 winget install Python.Python.3.12
-winget install astral-sh.uv
-
-# Install Blacklake
-uv add blacklake[server]
+winget install Git.Git
 ```
 
-## Docker Installation
+## Docker and Compose
 
-### Using Docker Compose
+Clone the repository if you need the local Compose files:
 
 ```bash
-# Clone repository
 git clone https://github.com/sempervent/blacklake.git
 cd blacklake
-
-# Start all services
-docker-compose up -d
-
-# Install Blacklake in container
-docker-compose exec api uv add blacklake[server]
+docker compose up -d
 ```
 
-### Using Docker Image
+That path uses images declared in `docker-compose.yml` (PostgreSQL, MinIO, Solr, and related services). It does not pull `sempervent/blacklake:latest`.
 
-```bash
-# Pull official image
-docker pull sempervent/blacklake:latest
-
-# Run with S3 configuration
-docker run -it \
-  -e S3_ENDPOINT=http://localhost:9000 \
-  -e S3_BUCKET=blacklake-data \
-  -e S3_ACCESS_KEY=minioadmin \
-  -e S3_SECRET_KEY=minioadmin \
-  sempervent/blacklake:latest
-```
-
-## Minimal Dependencies
-
-Blacklake is designed with minimal dependencies:
-
-### Core Dependencies
-
-```
-click>=8.1.7          # CLI framework
-boto3>=1.34.0         # S3/object storage
-pydantic>=2.5.0       # Data validation
-pyyaml>=6.0.1         # Configuration
-rich>=13.7.0          # Terminal formatting
-rdflib>=7.0.0         # RDF/JSON-LD processing
-pyld>=2.0.0           # JSON-LD processing
-pyshacl>=0.20.0       # SHACL validation
-```
-
-### Server Dependencies
-
-```
-fastapi>=0.109.0      # Web framework
-uvicorn[standard]>=0.27.0  # ASGI server
-sqlalchemy>=2.0.25    # ORM
-alembic>=1.13.1       # Database migrations
-psycopg2-binary>=2.9.9  # PostgreSQL driver
-pysolr>=3.9.0        # Solr client
-```
+`docker pull sempervent/blacklake:latest` fails because that image is unpublished.
 
 ## Verification
 
-### Check Installation
+After the source install with `[metadata]`:
 
 ```bash
-# Verify installation
 blacklake --version
+# blacklake, version 0.1.0
 
-# Expected output
-blacklake, version 0.1.0
-```
-
-### Test CLI Commands
-
-```bash
-# Test help
 blacklake --help
-
-# Test metadata commands
 blacklake meta --help
 ```
 
-### Test Server
-
-```bash
-# Start server
-blacklake server --help
-
-# Expected output
-Usage: blacklake server [OPTIONS]
-  Start the Blacklake API server
-```
-
-## Environment Setup
-
-### Required Environment Variables
-
-```bash
-# S3 Configuration
-export S3_ENDPOINT="http://localhost:9000"
-export S3_BUCKET="blacklake-data"
-export S3_ACCESS_KEY="minioadmin"
-export S3_SECRET_KEY="minioadmin"
-
-# Database Configuration
-export DATABASE_URL="postgresql://blacklake:blacklake@localhost:5432/blacklake"
-
-# Solr Configuration
-export SOLR_URL="http://localhost:8983/solr/blacklake"
-```
-
-### Optional Environment Variables
-
-```bash
-# Server Configuration
-export BLACKLAKE_HOST="0.0.0.0"
-export BLACKLAKE_PORT="8000"
-export BLACKLAKE_WORKERS="4"
-
-# Logging Configuration
-export BLACKLAKE_LOG_LEVEL="INFO"
-export BLACKLAKE_LOG_FORMAT="json"
-```
-
-## Troubleshooting
-
-### Python Version Issues
-
-```bash
-# Check Python version
-python --version
-
-# Should be 3.12 or higher
-# If not, install correct version
-uv python install 3.12
-```
-
-### uv Installation Issues
-
-```bash
-# Install uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# Or using pip
-pip install uv
-```
-
-### Permission Issues
-
-```bash
-# Fix permission issues
-sudo chown -R $USER:$USER ~/.local
-
-# Or use virtual environment
-uv venv
-source .venv/bin/activate
-uv add blacklake[server]
-```
-
-### Network Issues
-
-```bash
-# Test S3 connectivity
-curl -I http://localhost:9000/minio/health/live
-
-# Test database connectivity
-psql -h localhost -U blacklake -d blacklake -c "SELECT 1;"
-
-# Test Solr connectivity
-curl -I http://localhost:8983/solr/blacklake/admin/ping
-```
+0.1.0 has no `blacklake server` subcommand. Start the optional API with `uvicorn blacklake.server.app:app` after installing the `server` extra from the clone. See [Server overview](server/overview.md).
 
 ## Next Steps
 
-- **[Restore a dataset version](tutorials/restore-dataset-version.md)** - Verified first path
-- **[CLI notes](quickstart.md)** - 0.1.0 command limits
-- **[Configuration](configuration.md)** - Configure for your environment
-- **[CLI Reference](cli/index.md)** - Complete command documentation
+- **[Restore a dataset version](tutorials/restore-dataset-version.md)** — verified first path
+- **[CLI notes](quickstart.md)** — 0.1.0 command limits
+- **[Configuration](configuration.md)** — S3 flags required by `init`
+- **[CLI Reference](cli/index.md)** — command flags

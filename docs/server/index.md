@@ -71,16 +71,13 @@ blacklake server --host 0.0.0.0 --port 8000 --workers 4
 
 ### Docker Mode
 
-```bash
-# Using docker-compose
-docker-compose up -d
+The Docker Hub image `sempervent/blacklake:latest` is unpublished (`https://hub.docker.com/v2/repositories/sempervent/blacklake/` returns HTTP 404). From a source clone, start supporting services with Compose:
 
-# Or using Docker directly
-docker run -p 8000:8000 \
-  -e S3_ENDPOINT=http://minio:9000 \
-  -e S3_BUCKET=blacklake-data \
-  sempervent/blacklake:latest
+```bash
+docker compose up -d
 ```
+
+Do not treat `docker pull sempervent/blacklake:latest` as a working install path.
 
 ## Configuration
 
@@ -317,24 +314,7 @@ server:
 
 ### Docker Compose
 
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  api:
-    image: sempervent/blacklake:latest
-    ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgresql://blacklake:blacklake@postgres:5432/blacklake
-      - SOLR_URL=http://solr:8983/solr/blacklake
-      - S3_ENDPOINT=http://minio:9000
-      - S3_BUCKET=blacklake-data
-    depends_on:
-      - postgres
-      - solr
-      - minio
-```
+`sempervent/blacklake:latest` is not published on Docker Hub. Use the repository `docker-compose.yml` from a source clone rather than an unpublished application image. See [Docker Compose](../ops/docker-compose.md).
 
 ### Kubernetes
 
@@ -356,7 +336,7 @@ spec:
     spec:
       containers:
       - name: api
-        image: sempervent/blacklake:latest
+        image: blacklake-local:unpublished  # Docker Hub sempervent/blacklake is unpublished; build from source
         ports:
         - containerPort: 8000
         env:

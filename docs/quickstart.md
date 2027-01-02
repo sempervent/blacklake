@@ -13,12 +13,12 @@
 
 Verified locally for portfolio documentation:
 
-- Editable or wheel install exposes `blacklake` on `PATH`
-- `blacklake init`, `meta init`, `meta add`, `meta validate --all`
+- Source install with `pip install -e ".[metadata]"` exposes `blacklake` on `PATH`. PyPI `blacklake` is unpublished.
+- `blacklake init` with `--s3-endpoint` and `--s3-bucket`, plus `meta init`, `meta add`, `meta validate --all`
 - `status`, `log`, `branch`, `checkout` (local refs; `log` after `init` shows the initial commit)
 - Content store: `ObjectStore.store_blob` / `retrieve_blob_content(sha256)`
 
-Install steps are on [Installation](installation.md).
+Install from a clone with the `[metadata]` extra. See [Installation](installation.md). `pip install blacklake` and `uv add blacklake` fail while the package remains unpublished.
 
 ## 0.1.0 CLI limits
 
@@ -41,9 +41,9 @@ Byte-level restore in 0.1.0 uses the Python object store, as shown in [Restore a
 
 If you need a disposable `.bl/` directory before the restore walkthrough:
 
-```bash
-uv add blacklake   # or: uv pip install -e "." from a clone
+Install from a clone first (`pip install -e ".[metadata]"`). Then:
 
+```bash
 mkdir restore-demo && cd restore-demo
 blacklake init \
   --s3-endpoint http://127.0.0.1:9 \
@@ -54,6 +54,8 @@ blacklake init \
 blacklake meta init
 ```
 
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Bare `blacklake init` fails.
+
 Then continue with [Restore a dataset version](tutorials/restore-dataset-version.md). Do not use `add` / `commit` / `push` / `index` / `search` as a substitute for that walkthrough.
 
 Solr, PostgreSQL, and Docker Compose are optional ops paths. See [Operations](ops/docker-compose.md) when you need the server stack.
@@ -62,6 +64,6 @@ Solr, PostgreSQL, and Docker Compose are optional ops paths. See [Operations](op
 
 - **[Restore a dataset version](tutorials/restore-dataset-version.md)** — verified first path
 - **[Dataset versioning](getting-started/dataset-versioning.md)** — concepts and tested surface
-- **[Installation](installation.md)** — Python 3.12+, `uv` or pip
+- **[Installation](installation.md)** — source clone and `[metadata]` extra; PyPI unpublished
 - **[CLI reference](cli/index.md)** — command flags; treat `add` / `commit` / `push` / `index` / `search` as unfinished in 0.1.0
 - **[Metadata model](metadata/model.md)** — JSON-LD shape

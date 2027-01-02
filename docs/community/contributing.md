@@ -16,8 +16,9 @@ cd blacklake
 ### 2. Set Up Development Environment
 
 ```bash
-# Install development dependencies
-uv pip install -e ".[dev,server,docs]"
+# Install development dependencies from the clone.
+# Include `metadata` so the CLI can import `watchdog`.
+uv pip install -e ".[dev,server,docs,metadata]"
 
 # Install pre-commit hooks
 pre-commit install

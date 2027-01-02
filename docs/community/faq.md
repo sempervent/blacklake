@@ -49,10 +49,29 @@ When the optional server and Solr stack are running, indexing and search use Apa
 
 ### How do I get started?
 
-1. Install Blacklake: `uv add blacklake[server]`
-2. Initialize repository: `blacklake init`
-3. Add metadata: `blacklake meta add file.csv --title "My Data"`
-4. Inspect the repo: `blacklake status` (`commit` prints success in 0.1.0 and does not yet persist a dataset revision)
+The PyPI package `blacklake` is unpublished, so `uv add blacklake[server]` and `pip install blacklake` fail. Install from a source clone with the extra currently required for `watchdog`:
+
+```bash
+git clone https://github.com/sempervent/blacklake.git
+cd blacklake
+pip install -e ".[metadata]"
+```
+
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Bare `blacklake init` and init with only `S3_*` environment variables fail with `Error: S3 endpoint and bucket are required`.
+
+1. Install from source as above. See [Installation](../installation.md).
+2. Initialize with the required S3 flags, for example the disposable restore-tutorial values:
+
+```bash
+blacklake init \
+  --s3-endpoint http://127.0.0.1:9 \
+  --s3-bucket disposable-restore \
+  --s3-access-key local \
+  --s3-secret-key local
+```
+
+3. Follow [Restore a dataset version](../tutorials/restore-dataset-version.md).
+4. `blacklake commit` prints success in 0.1.0 and does not yet persist a dataset revision.
 
 ### How do I add metadata to files?
 

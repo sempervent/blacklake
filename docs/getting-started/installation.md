@@ -1,71 +1,52 @@
 # Installation
 
+Install **Python Blacklake** from a source clone. After the CLI starts, use [Restore a dataset version](../tutorials/restore-dataset-version.md) as the verified first path.
+
 ## Prerequisites
 
 - Python 3.12 or higher
-- pip or uv package manager
+- Git
+- pip or uv
 
-## Using pip
+## Unpublished PyPI package
 
-```bash
-pip install blacklake
-```
+The `blacklake` distribution is not published on PyPI. `https://pypi.org/pypi/blacklake/json` returns HTTP 404, `pip install blacklake` finds no matching distribution, and GitHub Releases are empty.
 
-## Using uv (recommended)
+Registry commands such as `pip install blacklake`, `uv pip install blacklake`, and `pip install "blacklake[server]"` do **not** install this project.
 
-```bash
-uv pip install blacklake
-```
+## From source (working 0.1.0 CLI)
 
-## Optional Dependencies
+`blacklake.cli` imports metadata code that currently requires `watchdog`. That dependency is declared only in the `[metadata]` extra.
 
-### Server Mode
-
-For the FastAPI server with PostgreSQL support:
-
-```bash
-pip install "blacklake[server]"
-```
-
-### Development
-
-For development dependencies (testing, linting, type checking):
-
-```bash
-pip install "blacklake[dev]"
-```
-
-### Documentation
-
-For building documentation:
-
-```bash
-pip install "blacklake[docs]"
-```
-
-### All Dependencies
-
-To install everything:
-
-```bash
-pip install "blacklake[server,dev,docs]"
-```
-
-## From Source
+`pip install -e ".[dev]"` does **not** expose a working CLI. After that install, `blacklake --version` fails with `ModuleNotFoundError: No module named 'watchdog'`.
 
 ```bash
 git clone https://github.com/sempervent/blacklake.git
 cd blacklake
-pip install -e ".[dev]"
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[metadata]"
 ```
 
 ## Verification
 
-Verify the installation:
-
 ```bash
 blacklake --version
 ```
+
+Expected output after the `[metadata]` source install:
+
+```
+blacklake, version 0.1.0
+```
+
+## Init after install
+
+`blacklake init` requires `--s3-endpoint` and `--s3-bucket`. Bare `blacklake init` and environment-variable-only init fail. Use the disposable flags in [Restore a dataset version](../tutorials/restore-dataset-version.md).
+
+## Docker image
+
+`docker pull sempervent/blacklake:latest` targets an unpublished Docker Hub repository (`https://hub.docker.com/v2/repositories/sempervent/blacklake/` returns HTTP 404). See [Installation](../installation.md) for the source path.
 
 ## Next Steps
 
