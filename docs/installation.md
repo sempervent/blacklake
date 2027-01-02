@@ -282,6 +282,7 @@ curl -I http://localhost:8983/solr/blacklake/admin/ping
 
 ## Next Steps
 
-- **[Quickstart](quickstart.md)** - Get running in 5 minutes
+- **[Restore a dataset version](tutorials/restore-dataset-version.md)** - Verified first path
+- **[CLI notes](quickstart.md)** - 0.1.0 command limits
 - **[Configuration](configuration.md)** - Configure for your environment
 - **[CLI Reference](cli/index.md)** - Complete command documentation

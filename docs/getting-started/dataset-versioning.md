@@ -52,6 +52,7 @@ Verified locally for portfolio documentation:
 
 ## Next steps
 
-- [Quickstart](../quickstart.md)
+- [Restore a dataset version](../tutorials/restore-dataset-version.md)
+- [CLI notes](../quickstart.md) — 0.1.0 stub and non-persisting command limits
 - [Metadata model](../metadata/model.md)
 - [Installation](../installation.md)

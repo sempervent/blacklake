@@ -69,4 +69,4 @@ blacklake --version
 
 ## Next Steps
 
-Continue to the [Quick Start Guide](quickstart.md) to begin using blacklake.
+Continue to [Restore a dataset version](../tutorials/restore-dataset-version.md). Read [CLI notes](../quickstart.md) before copying `add` / `commit` / `push` / `index` / `search`.

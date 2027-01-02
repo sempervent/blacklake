@@ -14,9 +14,9 @@ Package: [`blacklake` on PyPI](https://pypi.org/project/blacklake/) (0.1.0). Ins
 
 Modern pipelines need **immutable dataset revisions** with **discoverable metadata**, not only raw files on object storage.
 
-1. **[Dataset versioning and semantic metadata](getting-started/dataset-versioning.md)** — concepts and tested 0.1.0 surface
-2. **[Restore a dataset version](tutorials/restore-dataset-version.md)** — synthetic workflow: init → store v1 by hash → change file → retrieve bytes → verify SHA-256
-3. **[Quickstart](quickstart.md)** — local services optional; start with disposable `.bl/` storage
+1. **[Restore a dataset version](tutorials/restore-dataset-version.md)** — verified first path: init → store v1 by hash → change file → retrieve bytes → verify SHA-256
+2. **[Dataset versioning and semantic metadata](getting-started/dataset-versioning.md)** — concepts and tested 0.1.0 surface
+3. **[CLI notes](quickstart.md)** — 0.1.0 `add` / `commit` / `push` / `index` / `search` limits; local services optional
 
 !!! warning "Logical version restore ≠ database backup"
     Restoring a **dataset revision** (content hash / commit) is not the same as [PostgreSQL backup and PITR](ops/backups.md). Use this guide for data history; use backups for database disaster recovery.
@@ -37,25 +37,11 @@ Modern pipelines need **immutable dataset revisions** with **discoverable metada
 | `push` / `pull` / CLI `search` | Stubs—see limitations in [restore tutorial](tutorials/restore-dataset-version.md) |
 | FastAPI server, Solr, Docker stack | Optional; see [Operations](ops/docker-compose.md) |
 
-## Quick start (local, disposable storage)
+## First path (local, disposable storage)
 
-```bash
-uv add blacklake[server]   # or: uv pip install -e ".[server]" from a clone
+Follow **[Restore a dataset version](tutorials/restore-dataset-version.md)**. That is the verified 0.1.0 walkthrough for storing bytes by content hash and retrieving them after the working file changes.
 
-mkdir demo && cd demo
-blacklake init \
-  --s3-endpoint http://127.0.0.1:9 \
-  --s3-bucket local-disposable \
-  --s3-access-key x \
-  --s3-secret-key x
-
-blacklake meta init
-printf 'hello\n' > sample.csv
-blacklake meta add sample.csv --title "Sample" --creator "You" --email "you@example.com"
-blacklake add sample.csv
-blacklake commit -m "Add sample"
-blacklake log --oneline
-```
+`blacklake add` and `blacklake commit` print success in 0.1.0 and do **not** persist a dataset revision. `push` / `pull` / `index` / `search` are stubs. See [CLI notes](quickstart.md) before copying those commands.
 
 ## Architecture
 
